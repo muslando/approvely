@@ -16,9 +16,11 @@ export function useApi() {
   const client = useSanctumClient()
   const toast = useToast()
 
-  async function request<T>(url: string, options: Parameters<typeof client>[1] = {}): Promise<T> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async function request<T>(url: string, options: Record<string, any> = {}): Promise<T> {
     try {
-      return await client<T>(url, options)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return await (client as any)(url, options) as T
     }
     catch (error) {
       const err = error as FetchError<ApiErrorBody>

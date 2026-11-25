@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\ContentStatus;
 use App\Enums\ContentType;
+use App\Models\Scopes\ClientVisibleScope;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Carbon\CarbonInterface;
 use Database\Factories\ContentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -15,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['customer_id', 'title', 'type', 'brief', 'body', 'tone', 'due_date', 'assignee_id'])]
+#[ScopedBy(ClientVisibleScope::class)]
 class Content extends Model
 {
     /** @use HasFactory<ContentFactory> */

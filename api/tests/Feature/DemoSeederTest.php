@@ -1,0 +1,36 @@
+<?php
+
+use App\Enums\ContentStatus;
+use App\Models\Content;
+use App\Models\ContentTransition;
+use App\Models\Customer;
+use App\Models\User;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Support\Facades\Hash;
+
+it('creates the demo accounts, customers and every status', function () {
+    $this->seed(DemoSeeder::class);
+
+    foreach (['elif@ajans.test', 'can@ajans.test', 'ayse@deltaotel.test', 'burak@akdenizgida.test', 'selin@mavitekstil.test'] as $email) {
+        $user = User::where('email', $email)->first();
+        expect($user)->not->toBeNull()
+            ->and(Hash::check('test-only-demo-password', $user->password))->toBeTrue();
+    }
+
+    expect(Customer::pluck('name')->all())->toEqualCanonicalizing(['Delta Otel', 'Akdeniz Gıda', 'Mavi Tekstil']);
+
+    foreach (Customer::all() as $customer) {
+        expect($customer->approvers()->count())->toBe(1)
+            ->and($customer->contents()->count())->toBeGreaterThanOrEqual(6);
+    }
+
+    $statuses = Content::pluck('status')->map->value->unique()->values()->sort()->values()->all();
+    expect($statuses)->toEqual(collect(ContentStatus::values())->sort()->values()->all())
+        ->and(Content::overdue()->count())->toBeGreaterThanOrEqual(3)
+        ->and(ContentTransition::where('note', 'Daha kısa olsun, 15 Aralık kampanya tarihini ekleyin.')->exists())->toBeTrue();
+
+    // History is consistent with current status for every content.
+    foreach (Content::all() as $content) {
+        expect($content->transitions()->first()->to_status)->toBe($content->status);
+    }
+});

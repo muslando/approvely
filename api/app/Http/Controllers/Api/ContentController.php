@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Domain\Approval\Exceptions\ContentLockedException;
+use App\Domain\Approval\TransitionService;
+use App\Enums\ContentStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreContentRequest;
+use App\Http\Requests\UpdateContentRequest;
+use App\Http\Resources\ContentResource;
+use App\Models\Content;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+
+class ContentController extends Controller
+{
+    public function __construct(private readonly TransitionService $transitions) {}
+
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $query = Content::query()->with(['customer', 'assignee']);
+
+        if ($status = $request->string('status')->trim()->toString()) {
+            $statuses = array_values(array_intersect(explode(',', $status), ContentStatus::values()));
+            $query->whereIn('status', $statuses);
+        }
+        if ($request->filled('customer_id')) {
+            $query->where('customer_id', $request->integer('customer_id'));
+        }
+        if ($assignee = $request->input('assignee')) {
+            $query->where('assignee_id', $assignee === 'me' ? $request->user()->id : (int) $assignee);
+        }
+        if ($request->boolean('overdue')) {
+            $query->overdue();
+        }
+        if ($q = $request->string('q')->trim()->toString()) {
+            $query->where('title', 'ilike', '%'.addcslashes($q, '%_\\').'%');
+        }
+
+        $perPage = min(max($request->integer('per_page', 20), 1), 100);
+
+        return ContentResource::collection(
+            $query->orderBy('due_date')->orderBy('id')->paginate($perPage)->withQueryString()
+        );
+    }
+
+    public function store(StoreContentRequest $request): JsonResponse
+    {
+        Gate::authorize('create', Content::class);
+
+        $content = DB::transaction(function () use ($request) {
+            $content = Content::create($request->validated());
+            $this->transitions->recordCreation($content, $request->user());
+
+            return $content;
+        });
+
+        return $this->detail($content->refresh())->response()->setStatusCode(201);
+    }
+
+    public function show(Content $content): ContentResource
+    {
+        Gate::authorize('view', $content);
+
+        return $this->detail($content);
+    }
+
+    public function update(UpdateContentRequest $request, Content $content): ContentResource
+    {
+        Gate::authorize('update', $content);
+
+        DB::transaction(function () use ($request, $content) {
+            $locked = Content::query()->lockForUpdate()->findOrFail($content->id);
+            if (! $locked->status->isEditable()) {
+                throw new ContentLockedException($locked->status);
+            }
+            $locked->update($request->validated());
+        });
+
+        return $this->detail($content->refresh());
+    }
+
+    public function destroy(Content $content): Response
+    {
+        Gate::authorize('delete', $content);
+
+        if ($content->status !== ContentStatus::Draft) {
+            throw new ContentLockedException($content->status);
+        }
+
+        $content->delete();
+
+        return response()->noContent();
+    }
+
+    private function detail(Content $content): ContentResource
+    {
+        return (new ContentResource($content->loadMissing(['customer', 'assignee'])))->detailed();
+    }
+}

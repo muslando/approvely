@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Domain\Ai\ContentDrafter;
+use App\Domain\Ai\ReviseRequest;
+use App\Enums\ContentStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\AiDraftRequest;
+use App\Http\Requests\AiReviseRequest;
+use App\Models\Content;
+use Illuminate\Http\JsonResponse;
+
+/**
+ * AI output is a suggestion only: nothing is persisted here. The editor shows
+ * it and the account manager decides whether to apply it.
+ */
+class AiController extends Controller
+{
+    public function __construct(private readonly ContentDrafter $drafter) {}
+
+    public function draft(AiDraftRequest $request): JsonResponse
+    {
+        return response()->json($this->drafter->draft($request->toDraftRequest())->toArray());
+    }
+
+    public function revise(AiReviseRequest $request, Content $content): JsonResponse
+    {
+        $note = $request->validated('note') ?: $content->transitions()
+            ->where('to_status', ContentStatus::RevisionRequested->value)
+            ->whereNotNull('note')
+            ->value('note');
+
+        if (! $note) {
+            return response()->json([
+                'message' => 'Uygulanacak bir revizyon notu bulunamadı.',
+                'code' => 'revision_note_missing',
+            ], 422);
+        }
+
+        $result = $this->drafter->revise(new ReviseRequest(
+            type: $content->type,
+            body: $request->validated('body') ?? (string) $content->body,
+            note: $note,
+        ));
+
+        return response()->json($result->toArray());
+    }
+}

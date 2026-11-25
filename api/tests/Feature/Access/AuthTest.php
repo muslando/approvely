@@ -14,12 +14,12 @@ it('logs in with a session and returns me', function () {
 
     $this->postJson('/api/login', ['email' => 'ayse@deltaotel.test', 'password' => 'test-only-demo-password'])
         ->assertOk()
-        ->assertJsonPath('data.id', $user->id)
-        ->assertJsonPath('data.role', 'client')
-        ->assertJsonPath('data.customer.name', 'Delta Otel')
-        ->assertJsonMissingPath('data.password');
+        ->assertJsonPath('id', $user->id)
+        ->assertJsonPath('role', 'client')
+        ->assertJsonPath('customer.name', 'Delta Otel')
+        ->assertJsonMissingPath('password');
 
-    $this->getJson('/api/me')->assertOk()->assertJsonPath('data.email', 'ayse@deltaotel.test');
+    $this->getJson('/api/me')->assertOk()->assertJsonPath('email', 'ayse@deltaotel.test');
 });
 
 it('rejects bad credentials with 422', function () {

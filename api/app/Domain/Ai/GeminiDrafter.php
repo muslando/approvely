@@ -45,30 +45,40 @@ final class GeminiDrafter implements ContentDrafter
             throw new AiUnavailableException('GEMINI_API_KEY is not configured.');
         }
 
-        try {
-            $response = Http::withHeaders(['x-goog-api-key' => $key])
-                ->timeout((int) config('ai.gemini.timeout', 20))
-                ->retry(1, 500, throw: false)
-                ->post(sprintf(self::ENDPOINT, config('ai.gemini.model')), [
-                    'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
-                    'generationConfig' => [
-                        'responseMimeType' => 'application/json',
-                        'temperature' => 0.7,
-                    ],
-                ])
-                ->throw();
-        } catch (ConnectionException|RequestException $e) {
-            Log::warning('Gemini request failed', ['error' => $e->getMessage()]);
+        $last = null;
 
-            throw new AiUnavailableException('Gemini request failed.', $e);
+        // Free-tier models are often overloaded (503) or slow: try the next one.
+        // Client errors (bad key, bad request) are not retried.
+        foreach ((array) config('ai.gemini.models') as $model) {
+            try {
+                $response = Http::withHeaders(['x-goog-api-key' => $key])
+                    ->timeout((int) config('ai.gemini.timeout', 15))
+                    ->post(sprintf(self::ENDPOINT, $model), [
+                        'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                        'generationConfig' => [
+                            'responseMimeType' => 'application/json',
+                            'temperature' => 0.7,
+                        ],
+                    ])
+                    ->throw();
+            } catch (ConnectionException|RequestException $e) {
+                Log::warning('Gemini request failed', ['model' => $model, 'error' => $e->getMessage()]);
+                $last = $e;
+
+                if ($e instanceof RequestException && $e->response->clientError() && $e->response->status() !== 429) {
+                    break;
+                }
+
+                continue;
+            }
+
+            $text = trim((string) $response->json('candidates.0.content.parts.0.text', ''));
+            if ($text !== '') {
+                return $this->parse($text);
+            }
         }
 
-        $text = trim((string) $response->json('candidates.0.content.parts.0.text', ''));
-        if ($text === '') {
-            throw new AiUnavailableException('Gemini returned an empty answer.');
-        }
-
-        return $this->parse($text);
+        throw new AiUnavailableException('Gemini request failed.', $last);
     }
 
     /** Accepts plain JSON, ```json fenced JSON, or falls back to the raw text as body. */

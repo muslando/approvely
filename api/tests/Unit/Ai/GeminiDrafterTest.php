@@ -15,7 +15,7 @@ function geminiReply(string $text): array
 }
 
 beforeEach(function () {
-    config(['ai.gemini.key' => 'test-key', 'ai.gemini.model' => 'test-model']);
+    config(['ai.gemini.key' => 'test-key', 'ai.gemini.models' => ['test-model']]);
 });
 
 it('sends the brief and parses a json answer', function () {
@@ -63,3 +63,24 @@ it('throws AiUnavailableException when no key is configured', function () {
 
     app(GeminiDrafter::class)->draft(new DraftRequest(ContentType::Blog, 'brief', null, null));
 })->throws(AiUnavailableException::class);
+
+it('falls back to the next model when the first one is overloaded', function () {
+    config(['ai.gemini.models' => ['busy-model', 'spare-model']]);
+    Http::fake([
+        '*busy-model*' => Http::response(['error' => ['message' => 'high demand']], 503),
+        '*spare-model*' => Http::response(geminiReply('{"body":"Yedekten"}')),
+    ]);
+
+    $result = app(GeminiDrafter::class)->revise(new ReviseRequest(ContentType::Blog, 'eski', 'kısalt'));
+
+    expect($result->body)->toBe('Yedekten');
+});
+
+it('does not fall back on client errors such as a bad key', function () {
+    config(['ai.gemini.models' => ['first', 'second']]);
+    Http::fake(['*' => Http::response(['error' => ['message' => 'API key not valid']], 400)]);
+
+    expect(fn () => app(GeminiDrafter::class)->draft(new DraftRequest(ContentType::Blog, 'b', null, null)))
+        ->toThrow(AiUnavailableException::class);
+    Http::assertSentCount(1);
+});

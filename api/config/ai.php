@@ -6,7 +6,9 @@ return [
 
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL') ?: 'gemini-flash-latest',
-        'timeout' => (int) env('GEMINI_TIMEOUT', 20),
+        // Tried in order; the next one is used when a model is overloaded or times out.
+        // Free-tier "flash" models were frequently 503 at build time, "flash-lite" ones answered in 1–4 s.
+        'models' => array_values(array_filter(explode(',', (string) env('GEMINI_MODELS', 'gemini-3.5-flash-lite,gemini-3.1-flash-lite')))),
+        'timeout' => (int) env('GEMINI_TIMEOUT', 15),
     ],
 ];

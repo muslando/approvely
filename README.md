@@ -18,9 +18,11 @@ Canlı demonun şifresi teslim e-postasında paylaşılmıştır (repodaki `test
 - **Onay akışı:** Taslak → Onayda → Revizyon istendi → Onaylandı → Yayında. Geçersiz geçişler sunucuda reddedilir (422), yanlış rol 403 alır.
 - **İki rol, veri izolasyonu:** müşteri yalnızca kendi firmasının içeriklerini görür, taslakları hiç görmez (başka firmanın içeriğine erişim 404).
 - **Geçmiş:** her durum değişikliği kim / ne zaman / not / o anki metnin kopyası ve versiyonuyla, yalnızca eklenebilir şekilde saklanır.
-- **Özet ekranı:** onay bekleyenler, gecikenler, 2 gün içinde teslim edilecekler, müşteri bazında durum dağılımı.
-- **AI (Gemini):** brief'ten taslak metin üretme ve müşterinin revizyon notunu metne uygulama. Çıktı öneri olarak gelir, kaydedilmeden metni değiştirmez.
-- İçerik listesi ve kanban pano görünümü, filtreler, mobil uyumlu arayüz.
+- **Onay ekranı:** solda "senin sıran / müşteride" kuyruğu, sağda içerik. Müşteri metinde cümle seçip numaralı not bırakır, notlar tek revizyon isteği olarak gider; yeni sürümde önceki sürümle kelime farkı gösterilir.
+- **Kanallar:** Instagram, Facebook, LinkedIn, X, TikTok, YouTube, E-posta, Blog, Banner, Video senaryosu. Her içerik kendi kanalının biçiminde önizlenir (gönderi kartı, dikey/yatay video kapağı, e-posta…).
+- **Özet ekranı:** onay bekleyen / revizyon / geciken sayıları, ortalama onay süresi, taslaktan yayına onay hattı ve ilk turda onay oranı (hafta/ay/çeyrek), haftalık teslim dağılımı, müşteri bazında durum dağılımı.
+- **AI (Gemini):** brief'ten taslak metin üretme ve müşterinin revizyon notunu metne uygulama. Çıktı mevcut metinle farkı gösterilen bir öneri olarak gelir; uygulanmadan metin değişmez.
+- İçerik listesi (durum sekmeleri) ve pano görünümü, kanal/müşteri/"benim sıram" filtreleri (URL'de saklanır), ay/hafta takvimi, hareket akışı, müşteri kartları. Masaüstü ve mobil uyumlu.
 
 ## Mimari
 

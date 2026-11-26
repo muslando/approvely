@@ -4,12 +4,12 @@ Ajans hesap yöneticilerinin içerik hazırlayıp müşteri onayına sunduğu, m
 
 **Canlı demo:** https://<canlı-adres>
 
-| Rol | E-posta | Şifre |
-|---|---|---|
-| Hesap yöneticisi | `elif@ajans.test` | `test-only-demo-password` |
-| Müşteri onaycısı (Delta Otel) | `ayse@deltaotel.test` | `test-only-demo-password` |
+| Rol | E-posta |
+|---|---|
+| Hesap yöneticisi | `elif@ajans.test` |
+| Müşteri onaycısı (Delta Otel) | `ayse@deltaotel.test` |
 
-Giriş ekranındaki **"Hesap yöneticisi olarak gir" / "Müşteri olarak gir"** butonları tek tıkla giriş yapar. Diğer hesaplar: `can@ajans.test`, `burak@akdenizgida.test`, `selin@mavitekstil.test` (hepsi `test-only-demo-password`).
+Canlı demonun şifresi teslim e-postasında paylaşılmıştır (repodaki `test-only-demo-password` yalnızca lokal geliştirme içindir; canlıda `DEMO_PASSWORD` ortam değişkeniyle değiştirilir). Diğer hesaplar: `can@ajans.test`, `burak@akdenizgida.test`, `selin@mavitekstil.test`. Lokal geliştirmede giriş ekranında tek tıkla giriş butonları vardır.
 
 > Backend ücretsiz Render planında çalışır; uzun süre istek gelmezse ilk açılış 30–50 sn sürebilir. Giriş ekranı sunucuyu otomatik uyandırır.
 
@@ -55,7 +55,7 @@ npm install
 npm run dev                             # http://localhost:3000
 ```
 
-AI varsayılan olarak `AI_DRIVER=fake` ile çalışır (anahtar gerekmez). Gerçek çağrı için `api/.env` içinde `AI_DRIVER=gemini` ve `GEMINI_API_KEY` tanımlayın.
+AI varsayılan olarak `AI_DRIVER=fake` ile çalışır (anahtar gerekmez). Gerçek çağrı için `api/.env` içinde `AI_DRIVER=gemini` ve `GEMINI_API_KEY` tanımlayın. Canlıda `AI_DAILY_LIMIT` ile günlük toplam AI isteği sınırlanır.
 
 Demo verisini sıfırlamak: `php artisan demo:reset`
 
@@ -65,4 +65,4 @@ Demo verisini sıfırlamak: `php artisan demo:reset`
 cd api && ./vendor/bin/pest
 ```
 
-85 test, PostgreSQL üzerinde çalışır (SQLite değil — CHECK constraint'ler ve satır kilidi gerçek veritabanında doğrulanır). Kapsam: geçerli 5 geçişin her biri, geçersiz 20 geçişin hepsi, yanlış rol, başka müşteri, bayat istek / eşzamanlılık, boş metinle gönderim, düzenleme kilidi, izolasyon (liste, detay, geçiş, AI), dashboard sayımları, AI sürücüsü (bozuk JSON, timeout, model fallback). CI: GitHub Actions.
+93 test, PostgreSQL üzerinde çalışır (SQLite değil — CHECK constraint'ler ve satır kilidi gerçek veritabanında doğrulanır). Kapsam: geçerli 5 geçişin her biri, geçersiz 20 geçişin hepsi, yanlış rol, başka müşteri, bayat istek / eşzamanlılık, boş metinle gönderim, düzenleme kilidi, izolasyon (liste, detay, geçiş, AI), dashboard sayımları, AI sürücüsü (bozuk JSON, timeout, model fallback). CI: GitHub Actions.

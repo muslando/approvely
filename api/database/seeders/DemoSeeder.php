@@ -18,7 +18,11 @@ use Illuminate\Support\Carbon;
  */
 class DemoSeeder extends Seeder
 {
-    public const PASSWORD = 'test-only-demo-password';
+    /** Every account this seeder creates; demo:sync-passwords only touches these. */
+    public const EMAILS = [
+        'elif@ajans.test', 'can@ajans.test',
+        'ayse@deltaotel.test', 'burak@akdenizgida.test', 'selin@mavitekstil.test',
+    ];
 
     public function __construct(private readonly TransitionService $transitions) {}
 
@@ -175,7 +179,7 @@ class DemoSeeder extends Seeder
         return User::create([
             'name' => $name,
             'email' => $email,
-            'password' => self::PASSWORD,
+            'password' => config('demo.password'),
             'role' => $role,
             'customer_id' => $customer?->id,
         ]);

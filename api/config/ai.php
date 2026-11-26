@@ -4,6 +4,9 @@ return [
     // fake | gemini
     'driver' => env('AI_DRIVER', 'fake'),
 
+    // Total AI requests per day across all users (null = unlimited). Set in production.
+    'daily_limit' => env('AI_DAILY_LIMIT') ?: null,
+
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
         // Tried in order; the next one is used when a model is overloaded or times out.

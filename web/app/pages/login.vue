@@ -6,10 +6,14 @@ useHead({ title: 'Giriş · Approvly' })
 
 const { login } = useSanctumAuth()
 
-const DEMO = {
-  am: { email: 'elif@ajans.test', password: 'test-only-demo-password', label: 'Hesap yöneticisi olarak gir', hint: 'Elif Yılmaz · Ajans' },
-  client: { email: 'ayse@deltaotel.test', password: 'test-only-demo-password', label: 'Müşteri olarak gir', hint: 'Ayşe Kaya · Delta Otel' },
-} as const
+// One-click demo logins exist only in development; `import.meta.dev` is false in
+// production builds, so the credentials are tree-shaken out of the live bundle.
+const DEMO = import.meta.dev
+  ? {
+      am: { email: 'elif@ajans.test', password: 'test-only-demo-password', label: 'Hesap yöneticisi olarak gir', hint: 'Elif Yılmaz · Ajans' },
+      client: { email: 'ayse@deltaotel.test', password: 'test-only-demo-password', label: 'Müşteri olarak gir', hint: 'Ayşe Kaya · Delta Otel' },
+    }
+  : null
 
 const form = reactive({ email: '', password: '' })
 const loading = ref(false)
@@ -80,23 +84,25 @@ async function submit(credentials = form) {
         <UButton type="submit" block :loading="loading">Giriş yap</UButton>
       </UForm>
 
-      <USeparator class="my-6" label="Demo hesaplar" />
+      <template v-if="DEMO">
+        <USeparator class="my-6" label="Demo hesaplar (yalnızca geliştirme)" />
 
-      <div class="grid gap-2">
-        <UButton
-          v-for="(d, key) in DEMO"
-          :key="key"
-          color="neutral"
-          variant="outline"
-          block
-          class="justify-between"
-          :disabled="loading"
-          @click="submit({ email: d.email, password: d.password })"
-        >
-          <span>{{ d.label }}</span>
-          <span class="text-xs text-neutral-500">{{ d.hint }}</span>
-        </UButton>
-      </div>
+        <div class="grid gap-2">
+          <UButton
+            v-for="(d, key) in DEMO"
+            :key="key"
+            color="neutral"
+            variant="outline"
+            block
+            class="justify-between"
+            :disabled="loading"
+            @click="submit({ email: d.email, password: d.password })"
+          >
+            <span>{{ d.label }}</span>
+            <span class="text-xs text-neutral-500">{{ d.hint }}</span>
+          </UButton>
+        </div>
+      </template>
     </div>
   </div>
 </template>

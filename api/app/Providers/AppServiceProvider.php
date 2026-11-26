@@ -32,6 +32,18 @@ class AppServiceProvider extends ServiceProvider
         // Single resources are returned bare; paginated lists keep data/meta/links.
         JsonResource::withoutWrapping();
 
-        RateLimiter::for('ai', fn (Request $request) => Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('ai', function (Request $request) {
+            $limits = [Limit::perMinute(10)->by('ai-user:'.($request->user()?->id ?: $request->ip()))];
+
+            // Production caps total AI calls per day so a public demo cannot drain the free quota.
+            if ($daily = config('ai.daily_limit')) {
+                $limits[] = Limit::perDay((int) $daily)->by('ai-global')->response(fn () => response()->json([
+                    'message' => 'Günlük AI kullanım sınırına ulaşıldı, yarın tekrar deneyin.',
+                    'code' => 'ai_daily_limit',
+                ], 429));
+            }
+
+            return $limits;
+        });
     }
 }

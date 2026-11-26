@@ -86,3 +86,23 @@ it('binds the driver from config', function () {
     config(['ai.driver' => 'fake']);
     expect(app(ContentDrafter::class))->toBeInstanceOf(App\Domain\Ai\FakeDrafter::class);
 });
+
+it('enforces a global daily AI limit when configured', function () {
+    config(['ai.daily_limit' => 3]);
+    $users = User::factory()->accountManager()->count(2)->create();
+
+    foreach ([0, 1, 0] as $i) {
+        $this->actingAs($users[$i])->postJson('/api/ai/draft', ['type' => 'blog', 'brief' => 'x'])->assertOk();
+    }
+
+    $this->actingAs($users[1])->postJson('/api/ai/draft', ['type' => 'blog', 'brief' => 'x'])->assertTooManyRequests();
+});
+
+it('has no daily AI limit by default', function () {
+    config(['ai.daily_limit' => null]);
+    $am = User::factory()->accountManager()->create();
+
+    foreach (range(1, 10) as $_) {
+        $this->actingAs($am)->postJson('/api/ai/draft', ['type' => 'blog', 'brief' => 'x'])->assertOk();
+    }
+});

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\ContentType;
 use App\Enums\UserRole;
+use App\Models\Content;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -11,7 +12,7 @@ class StoreContentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('create', \App\Models\Content::class);
+        return $this->user()->can('create', Content::class);
     }
 
     public function rules(): array

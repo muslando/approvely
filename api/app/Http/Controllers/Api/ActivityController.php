@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\TransitionResource;
 use App\Models\Content;
@@ -29,7 +30,10 @@ class ActivityController extends Controller
         $items = ContentTransition::query()
             ->whereIn('content_id', $contents)
             ->whereNotNull('from_status')
-            ->with(['user', 'content'])
+            ->when($request->input('actor') === 'client',
+                fn ($q) => $q->whereHas('user', fn ($u) => $u->where('role', UserRole::Client->value)))
+            ->when($request->input('actor') === 'me', fn ($q) => $q->where('user_id', $user->id))
+            ->with(['user', 'content.customer'])
             ->latest('created_at')->latest('id')
             ->limit($limit)
             ->get();

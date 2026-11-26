@@ -15,6 +15,7 @@ class TransitionResource extends JsonResource
             'id' => $this->id,
             'content_id' => $this->content_id,
             'content_title' => $this->whenLoaded('content', fn () => $this->content->title),
+            'content_customer' => $this->whenLoaded('content', fn () => $this->content->relationLoaded('customer') ? $this->content->customer?->name : null),
             'from' => $this->from_status?->value,
             'to' => $this->to_status->value,
             'from_label' => $this->from_status?->label(),

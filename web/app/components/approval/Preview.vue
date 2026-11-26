@@ -1,0 +1,164 @@
+<script setup lang="ts">
+import type { ContentType } from '~/types/api'
+
+/**
+ * The content in its channel's shape, so both sides see what is being approved.
+ * Pure presentation, no network. Visuals are placeholders (the agency adds them).
+ */
+const props = defineProps<{ type: ContentType, title: string, body: string, customer?: string, due?: string }>()
+
+const TR: Record<string, string> = { ğ: 'g', ü: 'u', ş: 's', ı: 'i', ö: 'o', ç: 'c' }
+const handle = computed(() => (props.customer ?? 'musteri').toLocaleLowerCase('tr').replace(/[ğüşıöç]/g, c => TR[c]!).replace(/[^a-z0-9]+/g, '') || 'musteri')
+const name = computed(() => props.customer || 'Müşteri')
+const text = computed(() => props.body.trim())
+const empty = computed(() => !text.value)
+
+// "#tag" and "@mention" get the link colour.
+const tokens = computed(() => text.value.split(/([#@][\p{L}\d_]+)/u).map(t => ({ t, tag: /^[#@][\p{L}\d_]+$/u.test(t) })))
+const email = computed(() => {
+  const m = text.value.match(/^konu\s*:\s*(.+)\n?/i)
+  return { subject: m?.[1]?.trim() || props.title || 'Konu yok', body: m ? text.value.slice(m[0].length).trim() : text.value }
+})
+const paragraphs = computed(() => text.value.split(/\n{2,}/).filter(Boolean))
+const scenes = computed(() => text.value.split(/\n+/).map(s => s.trim()).filter(Boolean))
+const words = computed(() => (text.value ? text.value.split(/\s+/).length : 0))
+
+const POST = new Set<ContentType>(['facebook', 'linkedin', 'x'])
+const frame = 'overflow-hidden rounded-xl bg-white shadow-[0_0_0_1px_#ECEBE9]'
+const placeholder = 'relative grid place-items-center bg-[repeating-linear-gradient(135deg,#F4F4F3_0_14px,#EEEEEC_14px_15px)] text-center text-stone-600'
+</script>
+
+<template>
+  <div class="flex justify-center rounded-xl bg-thead px-3 py-5">
+    <!-- Instagram -->
+    <div v-if="type === 'instagram'" class="w-full max-w-[340px]" :class="frame">
+      <div class="flex items-center gap-2.5 px-3 py-2.5">
+        <span class="rounded-full bg-linear-to-tr from-amber-400 via-rose-500 to-fuchsia-600 p-[2px]"><BaseAvatar :name="name" :size="26" class="rounded-full ring-2 ring-white" /></span>
+        <div class="min-w-0 leading-tight"><b class="block truncate text-[13px] font-semibold text-ink">{{ handle }}</b><small class="text-[11px] text-muted">Sponsorlu</small></div>
+        <UIcon name="i-hugeicons-more-horizontal" class="ml-auto size-5 text-muted" />
+      </div>
+      <div class="aspect-square" :class="placeholder">
+        <div><UIcon name="i-hugeicons-image-01" class="size-7 text-faint" /><b class="mt-1 block px-8 text-sm font-semibold text-balance">{{ title || 'Görsel' }}</b><small class="text-[11px] text-faint">Görsel ajans tarafından eklenecek</small></div>
+      </div>
+      <div class="flex items-center gap-3.5 px-3 pt-2.5 text-ink">
+        <UIcon name="i-hugeicons-favourite" class="size-[22px]" /><UIcon name="i-hugeicons-bubble-chat" class="size-[22px]" /><UIcon name="i-hugeicons-sent" class="size-[22px]" /><UIcon name="i-hugeicons-bookmark-02" class="ml-auto size-[22px]" />
+      </div>
+      <p class="px-3 pt-2 pb-3.5 text-[13px] leading-normal whitespace-pre-line text-pretty text-ink">
+        <b class="font-semibold">{{ handle }}</b>{{ ' ' }}<span v-if="empty" class="text-faint">Açıklama metni burada görünecek…</span>
+        <template v-else><template v-for="(x, i) in tokens" :key="i"><span v-if="x.tag" class="text-sky-800">{{ x.t }}</span><template v-else>{{ x.t }}</template></template></template>
+      </p>
+    </div>
+
+    <!-- Facebook / LinkedIn / X: post card -->
+    <div v-else-if="POST.has(type)" class="w-full max-w-[460px]" :class="frame">
+      <div class="flex items-center gap-2.5 px-4 pt-3.5">
+        <BaseAvatar :name="name" :size="type === 'x' ? 36 : 40" />
+        <div class="min-w-0 leading-tight">
+          <b class="block truncate text-[14px] font-semibold text-ink">{{ name }}<span v-if="type === 'x'" class="font-normal text-muted"> @{{ handle }}</span></b>
+          <small class="text-xs text-muted">{{ type === 'linkedin' ? 'Şirket sayfası · Tanıtım' : type === 'facebook' ? 'Sponsorlu · 🌐' : (due ? formatDate(due) : 'Şimdi') }}</small>
+        </div>
+        <BaseChannelIcon :type="type" :size="18" class="ml-auto" />
+      </div>
+      <p class="px-4 pt-3 text-[14px] leading-normal whitespace-pre-line text-pretty text-ink">
+        <span v-if="empty" class="text-faint">Gönderi metni burada görünecek…</span>
+        <template v-else><template v-for="(x, i) in tokens" :key="i"><span v-if="x.tag" :class="type === 'linkedin' ? 'font-medium text-[#0a66c2]' : 'text-sky-700'">{{ x.t }}</span><template v-else>{{ x.t }}</template></template></template>
+      </p>
+      <div class="mt-3 aspect-[1.91/1]" :class="[placeholder, type === 'x' && 'mx-4 rounded-2xl ring-1 ring-line-2']">
+        <div><UIcon name="i-hugeicons-image-01" class="size-6 text-faint" /><b class="mt-1 block px-8 text-[13px] font-semibold text-balance">{{ title || 'Görsel' }}</b></div>
+      </div>
+      <div class="flex items-center justify-between px-4 py-2.5 text-xs text-muted" :class="type !== 'x' && 'border-t border-line-2 mt-0'">
+        <template v-if="type === 'x'"><span>💬 12</span><span>🔁 8</span><span>♡ 64</span><span>📊 2,1B</span></template>
+        <template v-else-if="type === 'linkedin'"><span>👍 Beğen</span><span>💬 Yorum yap</span><span>🔁 Paylaş</span><span>➤ Gönder</span></template>
+        <template v-else><span>👍 Beğen</span><span>💬 Yorum yap</span><span>↗ Paylaş</span></template>
+      </div>
+    </div>
+
+    <!-- TikTok (vertical) / YouTube (horizontal): video cover + caption -->
+    <div v-else-if="type === 'tiktok'" class="relative aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-xl bg-ink text-white">
+      <div class="absolute inset-0 grid place-items-center bg-[repeating-linear-gradient(135deg,#26251E_0_14px,#2e2c25_14px_15px)]">
+        <UIcon name="i-hugeicons-play" class="size-10 text-white/70" />
+      </div>
+      <div class="absolute top-1/3 right-2.5 flex flex-col items-center gap-3.5 text-[11px]">
+        <BaseAvatar :name="name" :size="34" /><span>♥<br>1,2B</span><span>💬<br>84</span><span>↗<br>31</span>
+      </div>
+      <div class="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 to-transparent px-3 pt-10 pb-3.5">
+        <b class="text-[13px] font-semibold">@{{ handle }}</b>
+        <p class="mt-1 line-clamp-4 text-xs leading-snug whitespace-pre-line text-white/90">{{ empty ? 'Video açıklaması burada görünecek…' : text }}</p>
+      </div>
+    </div>
+
+    <div v-else-if="type === 'youtube'" class="w-full max-w-[480px]">
+      <div class="relative grid aspect-video place-items-center overflow-hidden rounded-xl bg-ink bg-[repeating-linear-gradient(135deg,#26251E_0_14px,#2e2c25_14px_15px)]">
+        <span class="grid h-10 w-14 place-items-center rounded-xl bg-[#ff0000]"><UIcon name="i-hugeicons-play" class="size-5 text-white" /></span>
+        <span class="absolute right-2 bottom-2 rounded bg-black/80 px-1.5 py-0.5 text-[11px] font-medium text-white">0:45</span>
+      </div>
+      <div class="mt-3 flex gap-3">
+        <BaseAvatar :name="name" :size="36" />
+        <div class="min-w-0">
+          <b class="line-clamp-2 text-[15px] leading-snug font-semibold text-ink">{{ title || 'Video başlığı' }}</b>
+          <p class="mt-0.5 text-xs text-muted">{{ name }} · Yeni</p>
+          <p class="mt-2 line-clamp-4 rounded-lg bg-white px-3 py-2 text-[13px] leading-snug whitespace-pre-line text-stone-700 ring-1 ring-line-2">{{ empty ? 'Video açıklaması burada görünecek…' : text }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- E-mail -->
+    <div v-else-if="type === 'email'" class="w-full max-w-[560px]" :class="frame">
+      <div class="border-b border-line-2 px-5 py-4">
+        <p class="text-[17px] font-semibold tracking-[-0.01em] text-ink">{{ email.subject }}</p>
+        <div class="mt-3 flex items-center gap-2.5">
+          <BaseAvatar :name="name" :size="32" />
+          <div class="min-w-0 text-[13px] leading-tight">
+            <div class="truncate font-medium text-ink">{{ name }} <span class="font-normal text-faint">&lt;bulten@{{ handle }}.com&gt;</span></div>
+            <div class="text-muted">Alıcı: abone listesi</div>
+          </div>
+          <span class="ml-auto text-xs text-faint">{{ due ? formatDate(due) : '' }}</span>
+        </div>
+      </div>
+      <div class="px-5 py-5 text-[14px] leading-relaxed whitespace-pre-line text-pretty text-stone-800">
+        <span v-if="!email.body" class="text-faint">E-posta gövdesi burada görünecek… İlk satıra “Konu: …” yazarsanız konu satırı olur.</span>
+        <template v-else>{{ email.body }}</template>
+      </div>
+      <div class="border-t border-line-2 bg-thead px-5 py-3 text-center text-[11px] text-faint">Abonelikten çık · {{ name }}</div>
+    </div>
+
+    <!-- Blog -->
+    <article v-else-if="type === 'blog'" class="w-full max-w-[560px] px-7 py-7" :class="frame">
+      <p class="text-xs font-medium tracking-[0.08em] text-faint uppercase">{{ name }}</p>
+      <h3 class="mt-2 text-[26px] leading-tight font-bold tracking-[-0.02em] text-balance text-ink">{{ title || 'Yazı başlığı' }}</h3>
+      <p class="mt-2 text-xs text-muted">{{ Math.max(1, Math.round(words / 200)) }} dk okuma · {{ words }} kelime</p>
+      <div class="mt-5 space-y-3.5 text-[15px] leading-[1.75] text-pretty text-stone-800">
+        <p v-if="empty" class="text-faint">Yazının gövdesi burada görünecek…</p>
+        <p v-for="(p, i) in paragraphs" :key="i" class="whitespace-pre-line">{{ p }}</p>
+      </div>
+    </article>
+
+    <!-- Banner -->
+    <div v-else-if="type === 'banner'" class="w-full max-w-[560px] space-y-2.5">
+      <div class="relative flex aspect-[1200/628] flex-col justify-end overflow-hidden rounded-xl bg-ink p-7 text-white">
+        <div class="absolute -top-20 -right-16 size-48 rounded-full bg-flame-500/90" />
+        <p class="relative text-xs font-medium tracking-[0.1em] text-white/60 uppercase">{{ name }}</p>
+        <p class="relative mt-1 max-w-[80%] text-[24px] leading-tight font-semibold tracking-[-0.02em] text-balance">{{ title || 'Banner başlığı' }}</p>
+        <p class="relative mt-2 line-clamp-2 max-w-[75%] text-[13px] text-white/75">{{ text || 'Kısa destek metni' }}</p>
+        <span class="relative mt-4 inline-flex h-8 w-fit items-center rounded-lg bg-white px-3 text-[13px] font-medium text-ink">Hemen incele</span>
+      </div>
+      <p class="text-center text-xs text-muted">1200 × 628 · web ve sosyal medya</p>
+    </div>
+
+    <!-- Video script -->
+    <div v-else class="w-full max-w-[560px]" :class="frame">
+      <div class="flex items-center gap-2 border-b border-line-2 px-5 py-3.5">
+        <UIcon name="i-hugeicons-video-01" class="size-5 text-muted" />
+        <p class="truncate text-[14px] font-semibold text-ink">{{ title || 'Video senaryosu' }}</p>
+        <BaseChip class="ml-auto">{{ scenes.length }} sahne</BaseChip>
+      </div>
+      <ol class="divide-y divide-line-2">
+        <li v-if="!scenes.length" class="px-5 py-6 text-[13px] text-faint">Her satır bir sahne olarak listelenir…</li>
+        <li v-for="(s, i) in scenes" :key="i" class="flex gap-3 px-5 py-3 text-[13px] leading-relaxed text-stone-800">
+          <span class="mt-0.5 w-6 shrink-0 text-xs font-medium text-faint">{{ String(i + 1).padStart(2, '0') }}</span>
+          <span class="text-pretty">{{ s }}</span>
+        </li>
+      </ol>
+    </div>
+  </div>
+</template>

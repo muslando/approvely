@@ -4,6 +4,8 @@ import type { AmDashboard, ClientDashboard, Content, Paginated, StatusCounts, Tr
 useHead({ title: 'Özet · Approvely' })
 
 const user = useSanctumUser<User>()
+// Clients land on their approval desk; the overview is the AM's home.
+if (user.value?.role === 'client') await navigateTo('/review', { replace: true })
 const { request } = useApi()
 const isAm = computed(() => user.value?.role === 'account_manager')
 

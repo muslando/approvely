@@ -5,14 +5,14 @@ import type { AnchoredNote } from '~/utils/revisionNote'
  * Body text a reviewer can annotate: select a passage → "Not ekle".
  * Annotated passages are highlighted and numbered in reading order.
  */
-const props = defineProps<{ text: string, annotatable?: boolean, large?: boolean }>()
+const props = defineProps<{ text: string, annotatable?: boolean }>()
 const notes = defineModel<AnchoredNote[]>('notes', { default: () => [] })
 const emit = defineEmits<{ added: [id: number] }>()
 
 const root = ref<HTMLElement>()
 const pending = ref<{ quote: string, x: number, y: number } | null>(null)
 
-// Split the text into plain / highlighted segments (first occurrence of each quote).
+// Plain / highlighted segments (first occurrence of each quote; overlaps keep the first).
 const segments = computed(() => {
   const marks = notes.value
     .map((n, idx) => ({ n, idx, at: props.text.indexOf(n.quote) }))
@@ -21,7 +21,7 @@ const segments = computed(() => {
   const out: { text: string, mark?: number }[] = []
   let pos = 0
   for (const m of marks) {
-    if (m.at < pos) continue // overlapping selection: keep the first
+    if (m.at < pos) continue
     if (m.at > pos) out.push({ text: props.text.slice(pos, m.at) })
     out.push({ text: m.n.quote, mark: m.idx + 1 })
     pos = m.at + m.n.quote.length
@@ -51,23 +51,13 @@ function addNote() {
   window.getSelection()?.removeAllRanges()
   emit('added', id)
 }
-
-function onKey(e: KeyboardEvent) {
-  if (e.key === 'Escape') pending.value = null
-}
 </script>
 
 <template>
-  <div ref="root" class="relative" @mouseup="onSelect" @keyup="onSelect" @keydown="onKey">
-    <p
-      class="whitespace-pre-line text-pretty text-stone-800 selection:bg-brand-200/70"
-      :class="large ? 'text-[17px] leading-[1.75]' : 'text-[15px] leading-relaxed'"
-    >
+  <div ref="root" class="relative" @mouseup="onSelect" @keyup="onSelect" @keydown.esc="pending = null">
+    <p class="text-[15.5px] leading-[1.75] whitespace-pre-line text-pretty text-[#33312c] selection:bg-flame-200/70">
       <template v-for="(s, i) in segments" :key="i">
-        <mark
-          v-if="s.mark"
-          class="rounded-[3px] bg-brand-100 px-0.5 text-inherit shadow-[inset_0_-2px_0_var(--color-brand-400)]"
-        >{{ s.text }}<sup class="ml-0.5 text-[10px] font-semibold text-brand-700">{{ s.mark }}</sup></mark>
+        <mark v-if="s.mark" class="rounded-[3px] bg-flame-100 px-0.5 text-inherit shadow-[inset_0_-2px_0_var(--color-flame-300)]">{{ s.text }}<sup class="ml-0.5 text-[10px] font-semibold text-flame-500">{{ s.mark }}</sup></mark>
         <template v-else>{{ s.text }}</template>
       </template>
     </p>
@@ -75,7 +65,7 @@ function onKey(e: KeyboardEvent) {
     <button
       v-if="pending"
       type="button"
-      class="press absolute z-20 inline-flex h-8 -translate-x-1/2 -translate-y-[calc(100%+8px)] items-center gap-1.5 rounded-md bg-ink px-3 text-[13px] font-medium whitespace-nowrap text-white shadow-lg"
+      class="press absolute z-20 inline-flex h-8 -translate-x-1/2 -translate-y-[calc(100%+8px)] items-center gap-1.5 rounded-[9px] bg-ink px-2.5 text-xs font-medium whitespace-nowrap text-white shadow-[0_6px_16px_-6px_rgb(0_0_0/0.4)]"
       :style="{ left: `${pending.x}px`, top: `${pending.y}px` }"
       @mousedown.prevent
       @click="addNote"

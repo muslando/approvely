@@ -92,3 +92,6 @@ export interface ClientDashboard {
   awaiting: Content[]
   recent_transitions: Transition[]
 }
+
+/** Editable meta fields on the content detail (AM). */
+export interface InfoDraft { title: string, due_date: string, assignee_id: number }

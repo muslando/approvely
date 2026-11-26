@@ -19,7 +19,7 @@ const items = computed<NavigationMenuItem[]>(() => [
       <template #header="{ collapsed }">
         <NuxtLink to="/" class="flex items-center gap-2 px-1">
           <span class="grid size-7 shrink-0 place-items-center rounded-md bg-zinc-900 text-xs font-bold text-white">◆</span>
-          <span v-if="!collapsed" class="truncate text-sm font-semibold text-zinc-900">Onay Platformu</span>
+          <span v-if="!collapsed" class="truncate text-sm font-semibold text-zinc-900">Approvly</span>
         </NuxtLink>
       </template>
 

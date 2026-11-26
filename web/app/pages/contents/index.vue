@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Content, Paginated, Ref as NamedRef, Status, User } from '~/types/api'
 
-useHead({ title: 'İçerikler · Onay Platformu' })
+useHead({ title: 'İçerikler · Approvly' })
 
 const route = useRoute()
 const router = useRouter()

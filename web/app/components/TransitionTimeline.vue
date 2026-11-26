@@ -26,11 +26,11 @@ function verb(t: Transition): string {
           <span class="text-zinc-600"> · {{ verb(t) }}</span>
           <span v-if="t.from && t.to === 'in_review'" class="text-zinc-400"> (v{{ t.version }})</span>
         </div>
-        <NuxtLink v-if="showContent && t.content_title" :to="`/contents/${t.content_id}`" class="text-xs text-primary-600 hover:underline">
+        <NuxtLink v-if="showContent && t.content_title" :to="`/contents/${t.content_id}`" class="block text-xs text-primary-600 hover:underline">
           {{ t.content_title }}
         </NuxtLink>
         <p v-if="t.note" class="mt-1 rounded-md bg-orange-50 px-2.5 py-1.5 text-sm text-orange-900 text-pretty">“{{ t.note }}”</p>
-        <time class="text-xs text-zinc-400 tabular-nums">{{ formatDateTime(t.created_at) }}</time>
+        <time class="block text-xs text-zinc-400 tabular-nums">{{ formatDateTime(t.created_at) }}</time>
       </div>
     </li>
   </ol>

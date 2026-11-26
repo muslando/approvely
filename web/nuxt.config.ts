@@ -16,7 +16,7 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'tr' },
-      title: 'Onay Platformu',
+      title: 'Approvly',
     },
   },
 

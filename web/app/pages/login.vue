@@ -2,7 +2,7 @@
 import { apiErrorMessage } from '~/composables/useApi'
 
 definePageMeta({ layout: false, sanctum: { guestOnly: true } })
-useHead({ title: 'Giriş · Onay Platformu' })
+useHead({ title: 'Giriş · Approvly' })
 
 const { login } = useSanctumAuth()
 
@@ -51,7 +51,7 @@ async function submit(credentials = form) {
     <div class="w-full max-w-sm">
       <div class="mb-8 flex items-center gap-2">
         <span class="grid size-8 place-items-center rounded-md bg-neutral-900 text-white text-sm font-bold">◆</span>
-        <span class="font-semibold text-neutral-900">Onay Platformu</span>
+        <span class="font-semibold text-neutral-900">Approvly</span>
       </div>
 
       <h1 class="text-xl font-semibold text-neutral-900">Giriş yap</h1>

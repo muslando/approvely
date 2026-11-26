@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AmDashboard, ClientDashboard, User } from '~/types/api'
 
-useHead({ title: 'Özet · Onay Platformu' })
+useHead({ title: 'Özet · Approvly' })
 
 const user = useSanctumUser<User>()
 const { request } = useApi()

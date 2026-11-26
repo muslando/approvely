@@ -2,7 +2,7 @@
 import type { Customer, Ref as NamedRef, User } from '~/types/api'
 import { apiErrorMessage } from '~/composables/useApi'
 
-useHead({ title: 'Müşteriler · Onay Platformu' })
+useHead({ title: 'Müşteriler · Approvly' })
 
 const user = useSanctumUser<User>()
 if (user.value?.role !== 'account_manager') {

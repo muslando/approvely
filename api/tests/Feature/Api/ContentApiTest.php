@@ -2,6 +2,7 @@
 
 use App\Enums\ContentStatus;
 use App\Models\Content;
+use App\Models\ContentTransition;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -124,7 +125,7 @@ it('filters by status, customer, assignee and overdue', function () {
         ->and($ids("customer_id={$customer->id}"))->toEqualCanonicalizing([$mineLate->id, $othersApproved->id])
         ->and($ids('assignee=me'))->toEqualCanonicalizing([$mineLate->id, $mineDraft->id])
         ->and($ids('overdue=1'))->toBe([$mineLate->id])
-        ->and($ids('q=' . urlencode(mb_substr($mineDraft->title, 0, 6))))->toContain($mineDraft->id);
+        ->and($ids('q='.urlencode(mb_substr($mineDraft->title, 0, 6))))->toContain($mineDraft->id);
 });
 
 it('sorts the list by due date and paginates', function () {
@@ -206,6 +207,20 @@ describe('list filters', function () {
 
     it('ignores an invalid due date', function () {
         $this->actingAs($this->am)->getJson('/api/contents?due_from=yarın')->assertOk()->assertJsonCount(6, 'data');
+    });
+
+    it('includes the latest revision note on revision-requested items in the list', function () {
+        $note = fn (string $text, string $at) => $this->travelTo($at, fn () => ContentTransition::create([
+            'content_id' => $this->myRevision->id, 'from_status' => 'in_review', 'to_status' => 'revision_requested',
+            'user_id' => $this->client->id, 'note' => $text, 'version' => 1,
+        ]));
+        $note('Eski not', '2026-11-01 10:00:00');
+        $note("Fiyatı ilk karta alalım\nTarih de yazsın", '2026-11-02 10:00:00');
+
+        $rows = collect($this->actingAs($this->am)->getJson('/api/contents')->assertOk()->json('data'))->keyBy('id');
+
+        expect($rows[$this->myRevision->id]['revision_note'])->toBe("Fiyatı ilk karta alalım\nTarih de yazsın")
+            ->and($rows[$this->myDraft->id]['revision_note'])->toBeNull();
     });
 
     it('ignores turn for clients', function () {

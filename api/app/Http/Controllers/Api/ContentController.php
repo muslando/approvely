@@ -24,7 +24,7 @@ class ContentController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = Content::query()->with(['customer', 'assignee']);
+        $query = Content::query()->with(['customer', 'assignee', 'latestRevision']);
 
         if ($status = $request->string('status')->trim()->toString()) {
             $statuses = array_values(array_intersect(explode(',', $status), ContentStatus::values()));

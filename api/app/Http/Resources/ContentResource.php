@@ -41,6 +41,7 @@ class ContentResource extends JsonResource
             'body' => $isClient ? $this->submittedBody() : $this->body,
             'published_at' => $this->published_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
+            'revision_note' => $this->status === ContentStatus::RevisionRequested ? $this->latestRevision?->note : null,
             'customer' => $this->whenLoaded('customer', fn () => ['id' => $this->customer->id, 'name' => $this->customer->name]),
             'assignee' => $this->whenLoaded('assignee', fn () => ['id' => $this->assignee->id, 'name' => $this->assignee->name]),
         ];

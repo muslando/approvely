@@ -45,6 +45,8 @@ export interface Content {
   body: string | null
   published_at: string | null
   updated_at: string
+  /** Latest client revision note; only set while status is revision_requested. */
+  revision_note?: string | null
   customer?: NamedRef
   assignee?: NamedRef
 }

@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import type { Content, User } from '~/types/api'
+
+/**
+ * Contents table (icerikler-v6): square header strip (#F7F7F6, top/bottom rule),
+ * my-turn rows get a 2px flame bar on the left, overdue dates are red.
+ */
+withDefaults(defineProps<{ items: Content[], showCustomer?: boolean }>(), { showCustomer: true })
+const me = useSanctumUser<User>()
+const mine = (c: Content) => !!me.value && me.value.role === 'account_manager' && isMyTurn(c, me.value.id)
+const th = 'border-y border-line-2 bg-thead px-3 py-[9px] text-left text-xs font-medium whitespace-nowrap text-muted'
+</script>
+
+<template>
+  <div class="overflow-x-auto">
+    <table class="w-full min-w-[980px] table-fixed border-separate border-spacing-0 text-[13.5px]">
+      <colgroup>
+        <col>
+        <col v-if="showCustomer" class="w-[150px]">
+        <col class="w-[160px]">
+        <col class="w-[150px]">
+        <col class="w-[72px]">
+        <col class="w-[150px]">
+      </colgroup>
+      <thead>
+        <tr>
+          <th :class="th">Başlık</th>
+          <th v-if="showCustomer" :class="th">Müşteri</th>
+          <th :class="th">Durum</th>
+          <th :class="th">Kanal</th>
+          <th :class="th">Sürüm</th>
+          <th :class="th">Teslim</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="c in items" :key="c.id" class="group cursor-pointer" @click="navigateTo(`/contents/${c.id}`)">
+          <td class="border-b border-line-2 px-3 py-[13px] group-hover:bg-thead/60" :class="mine(c) && 'shadow-[inset_2px_0_0_var(--color-flame-500)]'">
+            <NuxtLink :to="`/contents/${c.id}`" class="block truncate font-medium text-ink" :title="c.title" @click.stop>{{ c.title }}</NuxtLink>
+          </td>
+          <td v-if="showCustomer" class="truncate border-b border-line-2 px-3 py-[13px] text-stone-700 group-hover:bg-thead/60">{{ c.customer?.name }}</td>
+          <td class="border-b border-line-2 px-3 py-[13px] group-hover:bg-thead/60"><BaseStatusDot :status="c.status" label class="text-[13px]" /></td>
+          <td class="border-b border-line-2 px-3 py-[13px] text-stone-700 group-hover:bg-thead/60"><BaseChannelIcon :type="c.type" label :size="15" /></td>
+          <td class="border-b border-line-2 px-3 py-[13px] text-stone-700 group-hover:bg-thead/60">{{ c.version ? `v${c.version}` : '—' }}</td>
+          <td class="border-b border-line-2 px-3 py-[13px] whitespace-nowrap group-hover:bg-thead/60" :class="c.is_overdue ? 'text-late' : 'text-stone-700'">
+            {{ c.is_overdue ? `${formatDate(c.due_date)} · gecikti` : dueLabel(c.due_date, false) }}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</template>

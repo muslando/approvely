@@ -5,16 +5,17 @@ namespace App\Models;
 use App\Enums\ContentStatus;
 use App\Enums\ContentType;
 use App\Models\Scopes\ClientVisibleScope;
-use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Carbon\CarbonInterface;
 use Database\Factories\ContentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['customer_id', 'title', 'type', 'brief', 'body', 'tone', 'due_date', 'assignee_id'])]
 #[ScopedBy(ClientVisibleScope::class)]
@@ -57,6 +58,15 @@ class Content extends Model
     public function transitions(): HasMany
     {
         return $this->hasMany(ContentTransition::class)->orderByDesc('created_at')->orderByDesc('id');
+    }
+
+    /** Latest revision request that carried a note (for list cards). @return HasOne<ContentTransition, $this> */
+    public function latestRevision(): HasOne
+    {
+        return $this->hasOne(ContentTransition::class)->ofMany(
+            ['created_at' => 'max', 'id' => 'max'],
+            fn ($q) => $q->where('to_status', ContentStatus::RevisionRequested->value)->whereNotNull('note'),
+        );
     }
 
     public static function today(): string

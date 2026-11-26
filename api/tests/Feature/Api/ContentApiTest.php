@@ -138,3 +138,24 @@ it('sorts the list by due date and paginates', function () {
         ->assertJsonPath('data.0.due_date', '2026-12-01')
         ->assertJsonPath('meta.total', 2);
 });
+
+it('creates content for the new social channels', function (string $type, string $label) {
+    $am = User::factory()->accountManager()->create();
+    $customer = Customer::factory()->create();
+
+    $this->actingAs($am)->postJson('/api/contents', [
+        'title' => 'Kanal testi',
+        'type' => $type,
+        'customer_id' => $customer->id,
+        'assignee_id' => $am->id,
+        'due_date' => '2026-12-10',
+    ])->assertCreated()
+        ->assertJsonPath('type', $type)
+        ->assertJsonPath('type_label', $label);
+})->with([
+    ['facebook', 'Facebook'],
+    ['linkedin', 'LinkedIn'],
+    ['x', 'X'],
+    ['tiktok', 'TikTok'],
+    ['youtube', 'YouTube'],
+]);

@@ -112,6 +112,11 @@ final class GeminiDrafter implements ContentDrafter
     {
         return match ($type) {
             ContentType::Instagram => 'En fazla 2200 karakter; kısa paragraflar, uygun yerlerde emoji, sonda 3–6 ilgili hashtag.',
+            ContentType::Facebook => '80–250 kelime; samimi giriş, net fayda, sonda tek çağrı; en fazla 3 hashtag.',
+            ContentType::LinkedIn => '120–300 kelime; profesyonel ton, ilk satır dikkat çekici, kısa paragraflar, sonda 3–5 hashtag.',
+            ContentType::X => 'En fazla 280 karakter; tek net mesaj, en fazla 2 hashtag.',
+            ContentType::TikTok => '15–45 saniyelik video için kanca + 3 sahne + kapanış; ardından 150 karakterlik açıklama ve 3–5 hashtag.',
+            ContentType::YouTube => 'Başlık (en fazla 70 karakter), ardından 2–3 paragraflık açıklama ve bölüm zaman damgaları önerisi.',
             ContentType::Blog => '400–700 kelime; giriş, 2–4 ara başlık (## ile), kısa bir kapanış ve harekete geçirici cümle.',
             ContentType::Email => 'İlk satır "Konu: ..." olsun; ardından selamlama, 2–3 kısa paragraf ve net bir çağrı (CTA).',
             ContentType::Banner => 'En fazla 12 kelimelik vurucu başlık ve bir satırlık alt metin; ikisini ayrı satırlarda yaz.',

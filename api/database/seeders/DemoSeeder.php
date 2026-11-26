@@ -70,6 +70,13 @@ class DemoSeeder extends Seeder
                 ['Bahar erken rezervasyon', T::Instagram, S::Draft, -1,
                     'Bahar 2027 erken rezervasyon dönemi açılıyor; %25 indirim, 31 Ocak\'a kadar.',
                     "🌸 Baharı şimdiden planlayın! 31 Ocak'a kadar %25 erken rezervasyon indirimi."],
+                ['Spa paketi — LinkedIn', T::LinkedIn, S::RevisionRequested, 2,
+                    'Kurumsal misafirler için hafta içi spa + toplantı paketi. Profesyonel ton.',
+                    "Ekibinizle bir gün şehirden uzaklaşın.\n\nDelta Otel'in hafta içi toplantı + spa paketiyle sabah verimli bir oturum, öğleden sonra yenilenme. 10 kişiye kadar ekipler için özel fiyat.\n\n#KurumsalEtkinlik #DeltaOtel #Antalya",
+                    'Ton daha resmi olsun, fiyat bilgisini çıkaralım.'],
+                ['Kahvaltı menüsü — Facebook', T::Facebook, S::InReview, 4,
+                    'Yeni açık büfe kahvaltı menüsü duyurusu, aile kitlesi.',
+                    "Güne Delta'da başlamanın en güzel yolu: yenilenen açık büfe kahvaltımız! Yöresel peynirler, taze sıkma meyve suları ve çocuklara özel köşe sizi bekliyor. 🍳"],
             ], $now);
 
             $this->contents($akdeniz, $elif, $burak, [
@@ -92,6 +99,12 @@ class DemoSeeder extends Seeder
                 ['Yılbaşı hediye kutusu', T::Instagram, S::InReview, 6,
                     'Kurumsal yılbaşı hediye kutusu: zeytinyağı, nar ekşisi, kuru domates.',
                     "🎁 Yeni yıl hediyesi lezzetli olsun!\n\nZeytinyağı, nar ekşisi ve güneşte kurutulmuş domatesten oluşan kurumsal hediye kutularımız için sipariş zamanı.\n\n#AkdenizGıda #KurumsalHediye"],
+                ['Hasat günü etkinliği — Facebook', T::Facebook, S::Draft, 9,
+                    'Ayvalık\'ta zeytin hasat günü etkinliğine davet; aileler ve takipçiler.',
+                    null],
+                ['Zeytinyağı ipucu — X', T::X, S::Published, -6,
+                    'Kısa ipucu: zeytinyağı nasıl saklanır.',
+                    "Zeytinyağını ışıktan ve ısıdan uzak, kapağı sıkıca kapalı saklayın; tazeliği aylarca korunur. 🫒 #AkdenizGıda"],
             ], $now, assigneeOverride: [5 => $can]);
 
             $this->contents($mavi, $can, $selin, [
@@ -114,6 +127,12 @@ class DemoSeeder extends Seeder
                 ['Fabrika turu videosu', T::VideoScript, S::InReview, -4,
                     'Fabrika turu, 60 saniye, işe alım ve marka bilinirliği amaçlı.',
                     "Sahne 1 — Görüntü: Sabah, fabrika kapısı açılıyor. / Dış ses: \"Her gün 400 kişi aynı kapıdan geçiyor.\"\nSahne 2 — Görüntü: Dokuma tezgâhları. / Dış ses: \"Ve her biri bir hikâye dokuyor.\""],
+                ['Yeni koleksiyon — TikTok', T::TikTok, S::InReview, 5,
+                    'Kış koleksiyonu için 30 saniyelik kombin videosu; genç kitle.',
+                    "Kanca: \"3 parça, 5 kombin. Hazır mısın?\"\nSahne 1 — Hardal kazak + antrasit pantolon.\nSahne 2 — Aynı kazak, kestane etekle.\nSahne 3 — Yün palto ile dış mekân.\nKapanış: \"Hepsi yerli üretim.\"\n\nAçıklama: Kış koleksiyonu mağazalarda ve online. #MaviTekstil #KışKombini #YerliÜretim"],
+                ['Atölye belgeseli — YouTube', T::YouTube, S::Draft, 15,
+                    'Denizli atölyesini anlatan 5 dakikalık mini belgesel için başlık ve açıklama.',
+                    null],
             ], $now);
         } finally {
             Carbon::setTestNow();

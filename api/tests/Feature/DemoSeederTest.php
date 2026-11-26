@@ -34,3 +34,11 @@ it('creates the demo accounts, customers and every status', function () {
         expect($content->transitions()->first()->to_status)->toBe($content->status);
     }
 });
+
+it('seeds at least one content for every social channel', function () {
+    $this->seed(DemoSeeder::class);
+
+    $types = Content::pluck('type')->map->value->unique()->all();
+
+    expect($types)->toContain('instagram', 'facebook', 'linkedin', 'x', 'tiktok', 'youtube');
+});

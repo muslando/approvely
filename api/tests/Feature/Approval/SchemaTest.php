@@ -62,3 +62,18 @@ it('marks only draft and revision_requested as editable', function () {
 
     expect($editable)->toBe([ContentStatus::Draft, ContentStatus::RevisionRequested]);
 });
+
+it('accepts the new channel types at db level', function () {
+    $content = Content::factory()->create();
+
+    DB::table('contents')->where('id', $content->id)->update(['type' => 'linkedin']);
+
+    expect(DB::table('contents')->where('id', $content->id)->value('type'))->toBe('linkedin');
+});
+
+it('still rejects unknown content types at db level', function () {
+    $content = Content::factory()->create();
+
+    expect(fn () => DB::table('contents')->where('id', $content->id)->update(['type' => 'myspace']))
+        ->toThrow(QueryException::class);
+});

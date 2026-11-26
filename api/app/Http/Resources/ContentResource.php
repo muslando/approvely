@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Domain\Approval\TransitionRule;
 use App\Domain\Approval\TransitionRules;
+use App\Enums\ContentStatus;
 use App\Models\Content;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -22,6 +23,8 @@ class ContentResource extends JsonResource
 
     public function toArray(Request $request): array
     {
+        $isClient = (bool) $request->user()?->isClient();
+
         $data = [
             'id' => $this->id,
             'title' => $this->title,
@@ -35,7 +38,7 @@ class ContentResource extends JsonResource
             'version' => $this->version,
             'tone' => $this->tone,
             'brief' => $this->brief,
-            'body' => $this->body,
+            'body' => $isClient ? $this->submittedBody() : $this->body,
             'published_at' => $this->published_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
             'customer' => $this->whenLoaded('customer', fn () => ['id' => $this->customer->id, 'name' => $this->customer->name]),
@@ -47,9 +50,30 @@ class ContentResource extends JsonResource
                 fn (TransitionRule $rule) => ['action' => $rule->action, 'to' => $rule->to->value],
                 TransitionRules::allowedFor($this->resource, $request->user()),
             );
-            $data['transitions'] = TransitionResource::collection($this->transitions()->with('user')->get());
+            $data['transitions'] = TransitionResource::collection(
+                $this->transitions()->with('user')
+                    // Draft-era history (creation row, draft text) is never shown to clients.
+                    ->when($isClient, fn ($q) => $q->whereNotNull('from_status'))
+                    ->get()
+            );
         }
 
         return $data;
+    }
+
+    /**
+     * What the client actually received for review. While a revision is in
+     * progress the AM edits `body` in place; the client keeps seeing the
+     * last submitted version until it is resubmitted.
+     */
+    private function submittedBody(): ?string
+    {
+        if ($this->status !== ContentStatus::RevisionRequested) {
+            return $this->body;
+        }
+
+        return $this->transitions()
+            ->where('to_status', ContentStatus::InReview->value)
+            ->value('body_snapshot') ?? $this->body;
     }
 }

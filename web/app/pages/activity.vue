@@ -1,85 +1,58 @@
 <script setup lang="ts">
-import type { Transition, User } from '~/types/api'
+import type { User } from '~/types/api'
+import type { ActivityActor } from '~/composables/useActivity'
 
-useHead({ title: 'Aktivite · Approvely' })
-
+/** Who did what, newest first, grouped by day (kalan-ekranlar-v1 §4). */
+useHead({ title: 'Hareketler · Approvely' })
 const user = useSanctumUser<User>()
 const isAm = computed(() => user.value?.role === 'account_manager')
-const { request } = useApi()
 
-const scope = ref<'mine' | 'all'>('all')
-const filter = ref<string>('all')
-
-const { data, status } = await useAsyncData(
-  'activity-page',
-  () => request<Transition[]>('/api/activity', { query: { limit: 100, scope: isAm.value ? scope.value : undefined } }),
-  { watch: [scope] },
-)
-
-const items = computed(() => (data.value ?? []).filter(t => filter.value === 'all' || t.to === filter.value))
-
-// Group by calendar day: Bugün / Dün / date.
-const groups = computed(() => {
-  const fmt = new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })
-  const today = new Date().toDateString()
-  const yesterday = new Date(Date.now() - 86_400_000).toDateString()
-  const out: { label: string, items: Transition[] }[] = []
-  for (const t of items.value) {
-    const d = new Date(t.created_at)
-    const key = d.toDateString() === today ? 'Bugün' : d.toDateString() === yesterday ? 'Dün' : fmt.format(d)
-    const last = out.at(-1)
-    if (last?.label === key) last.items.push(t)
-    else out.push({ label: key, items: [t] })
-  }
-  return out
-})
-
-const filters = [
-  { label: 'Tümü', value: 'all' },
-  { label: 'Onaya', value: 'in_review' },
-  { label: 'Revizyon', value: 'revision_requested' },
-  { label: 'Onaylanan', value: 'approved' },
-  { label: 'Yayınlanan', value: 'published' },
-]
+const actor = ref<ActivityActor>('all')
+const { groups, status } = await useActivity(actor)
+const timeFmt = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' })
 </script>
 
 <template>
   <UDashboardPanel id="activity">
-    <template #header>
-      <TopBar :crumbs="[{ label: 'Aktivite' }]" />
-    </template>
-
     <template #body>
-      <PageTitle title="Aktivite" description="Kim, hangi içeriği, ne zaman ilerletti.">
-        <template #actions>
-          <UButton variant="outline" icon="i-hugeicons-calendar-03" to="/calendar">Takvim</UButton>
-          <UButton to="/contents" icon="i-hugeicons-files-02">İçerikler</UButton>
-        </template>
-        <template #toolbar>
-          <Segmented v-model="filter" label="Olay türü" :items="filters" />
-          <Segmented
-            v-if="isAm"
-            v-model="scope"
-            label="Kapsam"
-            :items="[{ label: 'Bana atananlar', value: 'mine' }, { label: 'Tüm ajans', value: 'all' }]"
+      <BasePageHeader title="Hareketler" subtitle="Onay akışındaki tüm adımlar, en yenisi üstte.">
+        <template v-if="isAm" #actions>
+          <BaseSegmented
+            v-model="actor"
+            label="Kimin hareketleri"
+            :options="[{ value: 'all', label: 'Tümü' }, { value: 'client', label: 'Müşteri kararları' }, { value: 'me', label: 'Benim' }]"
           />
         </template>
-      </PageTitle>
+      </BasePageHeader>
 
-      <div v-if="status === 'pending' && !data" class="space-y-3">
-        <USkeleton v-for="i in 6" :key="i" class="h-16 rounded-md" />
+      <BaseCard v-if="!groups.length">
+        <BaseEmpty icon="i-hugeicons-activity-01" title="Bu filtrede hareket yok" />
+      </BaseCard>
+
+      <div v-else class="max-w-3xl space-y-7" :class="status === 'pending' && 'opacity-60 transition-opacity'">
+        <section v-for="g in groups" :key="g.label">
+          <h2 class="mb-2 text-[11px] font-medium tracking-[0.06em] text-faint uppercase">{{ g.label }}</h2>
+          <BaseCard :padded="false">
+            <ul class="divide-y divide-line-2">
+              <li v-for="t in g.items" :key="t.id">
+                <NuxtLink :to="`/contents/${t.content_id}`" class="flex gap-3 px-[18px] py-3.5 hover:bg-thead/60">
+                  <BaseAvatar :name="t.user?.name" :tone="t.user?.role === 'client' ? 'client' : 'am'" :status="t.to" class="mt-0.5" />
+                  <div class="min-w-0 flex-1 text-[13.5px] leading-snug">
+                    <p class="text-pretty">
+                      <b class="font-semibold text-ink">{{ t.user?.name ?? 'Sistem' }}</b>
+                      <span class="text-muted">{{ ` ${transitionVerb(t)} ` }}</span>
+                      <b class="font-medium text-ink">{{ t.content_title }}</b>
+                    </p>
+                    <p class="mt-0.5 text-xs text-faint">{{ t.content_customer }}<template v-if="t.version"> · v{{ t.version }}</template></p>
+                    <q v-if="t.note" class="mt-2 block rounded-lg bg-side px-2.5 py-1.5 text-[12.5px] whitespace-pre-line text-stone-600 before:content-none after:content-none">{{ t.note }}</q>
+                  </div>
+                  <span class="shrink-0 text-xs text-faint">{{ timeFmt.format(new Date(t.created_at)) }}</span>
+                </NuxtLink>
+              </li>
+            </ul>
+          </BaseCard>
+        </section>
       </div>
-
-      <div v-else-if="!groups.length" class="surface">
-        <EmptyState icon="i-hugeicons-activity-01" title="Bu filtrede hareket yok." />
-      </div>
-
-      <section v-for="g in groups" :key="g.label">
-        <h2 class="mb-2 px-1 text-xs font-medium tracking-[0.06em] text-stone-500 uppercase first-letter:uppercase">{{ g.label }}</h2>
-        <div class="surface overflow-hidden">
-          <ActivityFeed :items="g.items" />
-        </div>
-      </section>
     </template>
   </UDashboardPanel>
 </template>

@@ -38,8 +38,17 @@ it('syncs existing demo account passwords to the configured password', function 
     $other = User::factory()->create(['password' => 'baska-sifre']);
     config(['demo.password' => 'Yeni-Sifre-7']);
 
-    $this->artisan('demo:sync-passwords')->assertSuccessful();
+    $this->artisan('demo:sync-accounts')->assertSuccessful();
 
     expect(Illuminate\Support\Facades\Hash::check('Yeni-Sifre-7', User::where('email', 'ayse@deltaotel.test')->value('password')))->toBeTrue()
         ->and(Illuminate\Support\Facades\Hash::check('baska-sifre', $other->fresh()->password))->toBeTrue();
+});
+
+it('syncs demo account names to the seeder definitions', function () {
+    $this->seed(Database\Seeders\DemoSeeder::class);
+    User::where('email', 'elif@ajans.test')->update(['name' => 'Elif Yılmaz']);
+
+    $this->artisan('demo:sync-accounts')->assertSuccessful();
+
+    expect(User::where('email', 'elif@ajans.test')->value('name'))->toBe('Elif Aksoy');
 });

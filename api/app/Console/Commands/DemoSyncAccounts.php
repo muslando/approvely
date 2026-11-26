@@ -9,22 +9,24 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 
-#[Signature('demo:sync-passwords')]
-#[Description('Set the demo accounts\' password to DEMO_PASSWORD (runs on every container start).')]
-class DemoSyncPasswords extends Command
+#[Signature('demo:sync-accounts')]
+#[Description('Align demo accounts with the seeder (name) and DEMO_PASSWORD (password). Runs on every container start.')]
+class DemoSyncAccounts extends Command
 {
     public function handle(): int
     {
         $password = (string) config('demo.password');
 
-        $users = User::query()->whereIn('email', DemoSeeder::EMAILS)->get();
+        $users = User::query()->whereIn('email', array_keys(DemoSeeder::ACCOUNTS))->get();
         foreach ($users as $user) {
+            $user->name = DemoSeeder::ACCOUNTS[$user->email];
             if (! Hash::check($password, $user->password)) {
-                $user->forceFill(['password' => $password])->save();
+                $user->password = $password;
             }
+            $user->save();
         }
 
-        $this->info("Demo passwords synced for {$users->count()} account(s).");
+        $this->info("Demo accounts synced: {$users->count()}.");
 
         return self::SUCCESS;
     }

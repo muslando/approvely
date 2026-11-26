@@ -10,7 +10,7 @@ const { login } = useSanctumAuth()
 // production builds, so the credentials are tree-shaken out of the live bundle.
 const DEMO = import.meta.dev
   ? {
-      am: { email: 'elif@ajans.test', password: 'test-only-demo-password', label: 'Hesap yöneticisi olarak gir', hint: 'Elif Yılmaz · Ajans' },
+      am: { email: 'elif@ajans.test', password: 'test-only-demo-password', label: 'Hesap yöneticisi olarak gir', hint: 'Elif Aksoy · Ajans' },
       client: { email: 'ayse@deltaotel.test', password: 'test-only-demo-password', label: 'Müşteri olarak gir', hint: 'Ayşe Kaya · Delta Otel' },
     }
   : null

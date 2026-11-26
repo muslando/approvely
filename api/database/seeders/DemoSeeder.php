@@ -18,26 +18,29 @@ use Illuminate\Support\Carbon;
  */
 class DemoSeeder extends Seeder
 {
-    /** Every account this seeder creates; demo:sync-passwords only touches these. */
-    public const EMAILS = [
-        'elif@ajans.test', 'can@ajans.test',
-        'ayse@deltaotel.test', 'burak@akdenizgida.test', 'selin@mavitekstil.test',
+    /** Every account this seeder creates (email => name); demo:sync-accounts only touches these. */
+    public const ACCOUNTS = [
+        'elif@ajans.test' => 'Elif Aksoy',
+        'can@ajans.test' => 'Can Demir',
+        'ayse@deltaotel.test' => 'Ayşe Kaya',
+        'burak@akdenizgida.test' => 'Burak Şahin',
+        'selin@mavitekstil.test' => 'Selin Aydın',
     ];
 
     public function __construct(private readonly TransitionService $transitions) {}
 
     public function run(): void
     {
-        $elif = $this->user('Elif Yılmaz', 'elif@ajans.test', UserRole::AccountManager);
-        $can = $this->user('Can Demir', 'can@ajans.test', UserRole::AccountManager);
+        $elif = $this->user(self::ACCOUNTS['elif@ajans.test'], 'elif@ajans.test', UserRole::AccountManager);
+        $can = $this->user(self::ACCOUNTS['can@ajans.test'], 'can@ajans.test', UserRole::AccountManager);
 
         $delta = Customer::create(['name' => 'Delta Otel', 'contact_email' => 'pazarlama@deltaotel.test', 'account_manager_id' => $elif->id]);
         $akdeniz = Customer::create(['name' => 'Akdeniz Gıda', 'contact_email' => 'iletisim@akdenizgida.test', 'account_manager_id' => $elif->id]);
         $mavi = Customer::create(['name' => 'Mavi Tekstil', 'contact_email' => 'marka@mavitekstil.test', 'account_manager_id' => $can->id]);
 
-        $ayse = $this->user('Ayşe Kaya', 'ayse@deltaotel.test', UserRole::Client, $delta);
-        $burak = $this->user('Burak Şahin', 'burak@akdenizgida.test', UserRole::Client, $akdeniz);
-        $selin = $this->user('Selin Aydın', 'selin@mavitekstil.test', UserRole::Client, $mavi);
+        $ayse = $this->user(self::ACCOUNTS['ayse@deltaotel.test'], 'ayse@deltaotel.test', UserRole::Client, $delta);
+        $burak = $this->user(self::ACCOUNTS['burak@akdenizgida.test'], 'burak@akdenizgida.test', UserRole::Client, $akdeniz);
+        $selin = $this->user(self::ACCOUNTS['selin@mavitekstil.test'], 'selin@mavitekstil.test', UserRole::Client, $mavi);
 
         $now = now();
 

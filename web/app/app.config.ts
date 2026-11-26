@@ -48,5 +48,12 @@ export default defineAppConfig({
     select: { defaultVariants: { size: 'md' } },
     selectMenu: { defaultVariants: { size: 'md' } },
     textarea: { defaultVariants: { size: 'md' } },
+    // Floating white panel on the grey shell (layout "A").
+    dashboardPanel: {
+      slots: {
+        root: 'min-h-0 h-[calc(100svh-3.25rem)] lg:h-[calc(100svh-1rem)] lg:my-2 lg:me-2 bg-white lg:rounded-[14px] lg:ring-1 lg:ring-line-2 overflow-hidden',
+        body: 'gap-7 p-4 sm:px-8 sm:pt-7 sm:pb-12 *:shrink-0',
+      },
+    },
   },
 })

@@ -1,17 +1,27 @@
 <script setup lang="ts">
 import type { Status } from '~/types/api'
 
-const props = defineProps<{ status: Status, overdue?: boolean, size?: 'sm' | 'md' }>()
-const { color, label } = useStatus()
+/** Status as a quiet chip: coloured dot + label. Overdue adds a red chip. */
+const props = defineProps<{ status: Status, overdue?: boolean }>()
+const { label, dot, pill } = useStatus()
 </script>
 
 <template>
   <span class="inline-flex items-center gap-1.5">
-    <UBadge :color="color(props.status)" variant="subtle" :size="props.size ?? 'sm'">
-      {{ label(props.status) }}
-    </UBadge>
-    <UBadge v-if="props.overdue" color="error" variant="solid" :size="props.size ?? 'sm'" icon="i-lucide-clock-alert">
-      Gecikti
-    </UBadge>
+    <Transition
+      mode="out-in"
+      enter-active-class="transition-[opacity,filter] duration-200 ease-out"
+      leave-active-class="transition-[opacity,filter] duration-150 ease-out"
+      enter-from-class="opacity-0 blur-[2px]"
+      leave-to-class="opacity-0 blur-[2px]"
+    >
+      <span :key="props.status" class="chip" :class="pill(props.status)">
+        <span class="size-1.5 rounded-full" :class="dot(props.status)" />
+        {{ label(props.status) }}
+      </span>
+    </Transition>
+    <span v-if="props.overdue" class="chip text-red-600 shadow-[inset_0_0_0_1px_var(--color-red-200)]">
+      <UIcon name="i-hugeicons-alarm-clock" class="size-3.5" /> Gecikti
+    </span>
   </span>
 </template>

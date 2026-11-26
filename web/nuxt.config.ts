@@ -17,6 +17,8 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'tr' },
       title: 'Approvely',
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+      meta: [{ name: 'theme-color', content: '#f5f5f4' }],
     },
   },
 

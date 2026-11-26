@@ -10,7 +10,6 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.159",
     "@nuxt/ui": "^4.13.1",
     "nuxt": "^4.7.0",
     "nuxt-auth-sanctum": "^3.1.5",
@@ -19,6 +18,7 @@
     "vue-router": "^5.4.0"
   },
   "devDependencies": {
+    "@iconify-json/hugeicons": "^1.2.36",
     "@types/node": "^26.6.10",
     "typescript": "^6.0.3",
     "vue-tsc": "^3.3.14"

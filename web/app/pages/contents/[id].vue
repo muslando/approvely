@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { FetchError } from 'ofetch'
 import type { ContentDetail, Ref as NamedRef, Status, User } from '~/types/api'
+import type { AnchoredNote } from '~/utils/revisionNote'
 import { apiErrorMessage } from '~/composables/useApi'
 
 const route = useRoute()
@@ -59,27 +60,39 @@ async function save(silent = false) {
 
 // ---- transitions (buttons come from allowed_actions)
 const busy = ref<string | null>(null)
-const revisionOpen = ref(false)
-const revisionNote = ref('')
+const actions = computed(() => [...(content.value?.allowed_actions ?? [])]
+  .sort((a, b) => (ACTION_LABELS[a.action]?.order ?? 1) - (ACTION_LABELS[b.action]?.order ?? 1)))
 
 async function transition(action: string, to: Status, note?: string) {
   if (action === 'request_revision' && note === undefined) {
-    revisionNote.value = ''
-    revisionOpen.value = true
+    revising.value = true
+    tab.value = 'text'
     return
   }
   busy.value = action
   try {
     if (dirty.value && canEdit.value && !(await save(true))) return
     content.value = await request<ContentDetail>(`/api/contents/${id.value}/transitions`, { method: 'POST', body: { to, note: note || null } })
-    revisionOpen.value = false
-    toast.add({ title: `Durum: ${content.value.status_label}`, color: 'success' })
+    revising.value = false
+    notes.value = []
+    generalNote.value = ''
+    toast.add({ title: ACTION_LABELS[action]?.label ? `${content.value.status_label}` : 'Durum güncellendi', color: 'success' })
   }
   catch {
-    // 422 (e.g. someone else already changed the status) → show the current state
-    await refresh()
+    await refresh() // 422: someone else already moved it → show current state
   }
   finally { busy.value = null }
+}
+
+// ---- passage-anchored revision (client)
+const awaitingMe = computed(() => !isAm.value && content.value?.status === 'in_review')
+const revising = ref(false)
+const notes = ref<AnchoredNote[]>([])
+const generalNote = ref('')
+const focusNote = ref<number | null>(null)
+function onNoteAdded(nid: number) {
+  revising.value = true
+  focusNote.value = nid
 }
 
 // ---- delete (AM, drafts only)
@@ -96,23 +109,17 @@ async function remove() {
 // ---- AI
 const suggestion = ref<{ title: string | null, body: string } | null>(null)
 const aiBusy = ref<'draft' | 'revise' | null>(null)
-const lastRevisionNote = computed(() =>
-  content.value?.transitions.find(t => t.to === 'revision_requested' && t.note)?.note ?? null,
-)
+const lastRevisionNote = computed(() => content.value?.transitions.find(t => t.to === 'revision_requested' && t.note)?.note ?? null)
 
 async function aiDraft() {
   if (!draft.brief.trim()) return toast.add({ title: 'Önce brief yazın.', color: 'warning' })
   aiBusy.value = 'draft'
   try {
-    suggestion.value = await request('/api/ai/draft', {
-      method: 'POST',
-      body: { type: content.value!.type, brief: draft.brief, tone: draft.tone || null, title: draft.title || null },
-    })
+    suggestion.value = await request('/api/ai/draft', { method: 'POST', body: { type: content.value!.type, brief: draft.brief, tone: draft.tone || null, title: draft.title || null } })
   }
   catch { /* toast shown by useApi */ }
   finally { aiBusy.value = null }
 }
-
 async function aiRevise() {
   aiBusy.value = 'revise'
   try {
@@ -121,178 +128,174 @@ async function aiRevise() {
   catch { /* toast shown by useApi */ }
   finally { aiBusy.value = null }
 }
-
 function applySuggestion() {
   if (!suggestion.value) return
   draft.body = suggestion.value.body
   suggestion.value = null
-  toast.add({ title: 'Öneri editöre uygulandı — kaydetmeyi unutmayın.', color: 'info' })
+  toast.add({ title: 'Öneri metne uygulandı. Kaydetmeyi unutmayın.', color: 'info' })
 }
 
+// ---- tabs, meta
+const tab = ref<'text' | 'changes'>('text')
+const snapshotCount = computed(() => new Set(content.value?.transitions.filter(t => t.to === 'in_review' && t.body_snapshot != null).map(t => t.version)).size)
+const enteredStatusAt = computed(() => content.value?.transitions.find(t => t.to === content.value?.status)?.created_at ?? content.value?.updated_at)
 const managerItems = computed(() => (managers.value ?? []).map(m => ({ label: m.name, value: m.id })))
-const awaitingMe = computed(() => !isAm.value && content.value?.status === 'in_review')
 </script>
 
 <template>
   <UDashboardPanel v-if="content" id="content-detail">
     <template #header>
-      <UDashboardNavbar :title="content.title" :ui="{ title: 'truncate' }">
-        <template #leading>
-          <UButton to="/contents" icon="i-lucide-arrow-left" color="neutral" variant="ghost" aria-label="Geri" />
-        </template>
-        <template #right>
-          <StatusBadge :status="content.status" :overdue="content.is_overdue" size="md" />
-        </template>
-      </UDashboardNavbar>
+      <TopBar :crumbs="[{ label: 'İçerikler', to: '/contents' }, { label: content.title }]" />
     </template>
 
     <template #body>
-      <div class="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-3">
-        <!-- main column -->
-        <div class="space-y-4 lg:col-span-2">
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-500">
-            <span class="inline-flex items-center gap-1.5"><UIcon :name="typeIcon(content.type)" class="size-4" />{{ content.type_label }}</span>
-            <span>·</span>
-            <span>{{ content.customer?.name }}</span>
-            <span>·</span>
-            <span :class="{ 'font-medium text-red-600': content.is_overdue }">Teslim {{ formatDate(content.due_date) }}</span>
-            <span v-if="isAm">· Sorumlu: {{ content.assignee?.name }}</span>
-          </div>
+      <PageTitle :title="content.title">
+        <template #description>
+          <span class="flex flex-wrap items-center gap-1.5 text-[13px]">
+            <StatusBadge :status="content.status" :overdue="content.is_overdue" />
+            <span class="chip">{{ content.customer?.name }}</span>
+            <span class="chip"><UIcon :name="typeIcon(content.type)" class="size-3.5" />{{ content.type_label }}</span>
+            <span class="chip" :class="content.is_overdue ? 'text-red-600' : ''"><UIcon name="i-hugeicons-calendar-03" class="size-3.5" />{{ formatDate(content.due_date) }}</span>
+          </span>
+        </template>
 
-          <!-- client's revision note (AM sees it with the AI shortcut) -->
-          <div v-if="content.status === 'revision_requested' && lastRevisionNote" class="rounded-xl bg-orange-50 p-4 shadow-[0_0_0_1px_rgb(234_88_12/0.2)]">
-            <div class="text-xs font-medium uppercase tracking-wide text-orange-700">Müşteri revizyon notu</div>
-            <p class="mt-1 text-sm text-orange-950 text-pretty">“{{ lastRevisionNote }}”</p>
-            <UButton
-              v-if="canEdit"
-              class="mt-3"
-              size="sm"
-              color="neutral"
-              icon="i-lucide-sparkles"
-              :loading="aiBusy === 'revise'"
-              @click="aiRevise"
-            >
-              Notu AI ile uygula
-            </UButton>
-          </div>
+        <template #actions>
+          <UButton v-if="isAm && content.status === 'draft'" variant="outline" icon="i-hugeicons-delete-02" @click="remove">Sil</UButton>
+          <UButton v-if="canEdit" variant="outline" icon="i-hugeicons-floppy-disk" :disabled="!dirty" :loading="saving" @click="save()">Kaydet</UButton>
+          <UButton
+            v-for="a in actions"
+            :key="a.action"
+            :variant="ACTION_LABELS[a.action]?.variant ?? 'solid'"
+            :icon="ACTION_LABELS[a.action]?.icon"
+            :loading="busy === a.action"
+            :disabled="!!busy || (a.action === 'request_revision' && revising)"
+            @click="transition(a.action, a.to)"
+          >
+            {{ ACTION_LABELS[a.action]?.label ?? a.action }}
+          </UButton>
+        </template>
 
-          <!-- brief -->
-          <div class="rounded-xl bg-white p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06)]">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-medium uppercase tracking-wide text-zinc-500">Brief</span>
-              <UButton
-                v-if="canEdit"
-                size="xs"
-                color="neutral"
-                variant="outline"
-                icon="i-lucide-sparkles"
-                :loading="aiBusy === 'draft'"
-                @click="aiDraft"
-              >
-                Brief'ten taslak üret
-              </UButton>
-            </div>
-            <template v-if="canEdit">
-              <UTextarea v-model="draft.brief" :rows="2" autoresize variant="none" class="mt-1 w-full" :ui="{ base: 'px-0' }" placeholder="Brief yok" />
-              <UInput v-model="draft.tone" size="sm" placeholder="Ton (ör. samimi)" class="mt-2 w-56" />
+        <template #toolbar>
+          <Segmented
+            v-model="tab"
+            label="Bölüm"
+            :items="[{ label: 'Metin', value: 'text', icon: 'i-hugeicons-note-01' }, { label: 'Değişiklikler', value: 'changes', icon: 'i-hugeicons-git-compare', count: snapshotCount }]"
+          />
+          <span class="flex items-center gap-1.5 text-[13px] text-stone-500">
+            <template v-if="content.status === 'in_review'">
+              <UIcon name="i-hugeicons-hourglass" class="size-4 text-brand-600" />
+              <span>{{ isAm ? 'Müşteride' : 'Onayınızda' }} <b class="font-medium text-ink">{{ waitingFor(enteredStatusAt!) }}</b></span>
             </template>
-            <p v-else class="mt-1 whitespace-pre-line text-sm text-zinc-700 text-pretty">{{ content.brief || '—' }}</p>
-          </div>
-
-          <AiSuggestion v-if="suggestion" :title="suggestion.title" :body="suggestion.body" @apply="applySuggestion" @discard="suggestion = null" />
-
-          <!-- body -->
-          <div class="rounded-xl bg-white p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06)]">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-medium uppercase tracking-wide text-zinc-500">
-                {{ awaitingMe ? 'Onayınıza sunulan metin' : 'Metin' }}
-              </span>
-              <span v-if="!content.is_editable && content.version" class="inline-flex items-center gap-1 text-xs text-zinc-400">
-                <UIcon name="i-lucide-lock" class="size-3.5" /> v{{ content.version }} · kilitli
-              </span>
-            </div>
-            <template v-if="canEdit">
-              <UInput v-model="draft.title" class="mt-2 w-full" placeholder="Başlık" />
-              <UTextarea v-model="draft.body" :rows="10" autoresize class="mt-2 w-full" placeholder="İçerik metni…" />
+            <template v-else-if="!content.is_editable && content.version">
+              <UIcon name="i-hugeicons-square-lock-02" class="size-4" /> v{{ content.version }} kilitli
             </template>
-            <p v-else class="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-zinc-900 text-pretty">{{ content.body || '—' }}</p>
-          </div>
+            <template v-else-if="content.version">v{{ content.version }}</template>
+          </span>
+        </template>
+      </PageTitle>
 
-          <!-- actions -->
-          <div class="flex flex-wrap items-center gap-2">
-            <UButton
-              v-if="canEdit"
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-save"
-              :disabled="!dirty"
-              :loading="saving"
-              @click="save()"
-            >
-              Kaydet
-            </UButton>
-            <UButton
-              v-if="isAm && content.status === 'draft'"
-              color="error"
-              variant="ghost"
-              icon="i-lucide-trash-2"
-              @click="remove"
-            >
-              Sil
-            </UButton>
-            <div class="ml-auto flex flex-wrap gap-2">
-              <UButton
-                v-for="a in content.allowed_actions"
-                :key="a.action"
-                :color="ACTION_LABELS[a.action]?.color ?? 'primary'"
-                :variant="ACTION_LABELS[a.action]?.variant ?? 'solid'"
-                :icon="ACTION_LABELS[a.action]?.icon"
-                :loading="busy === a.action"
-                :disabled="!!busy"
-                :size="awaitingMe ? 'lg' : 'md'"
-                class="active:scale-[0.96] transition-transform"
-                @click="transition(a.action, a.to)"
-              >
-                {{ ACTION_LABELS[a.action]?.label ?? a.action }}
-              </UButton>
+      <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <!-- main -->
+        <div class="min-w-0 space-y-4">
+          <template v-if="tab === 'text'">
+            <div v-if="isAm && content.status === 'revision_requested' && lastRevisionNote" class="surface p-5">
+              <div class="flex items-center gap-2">
+                <UIcon name="i-hugeicons-arrow-turn-backward" class="size-[18px] text-rose-600" />
+                <h2 class="text-[15px] font-semibold text-ink">Müşteri revizyon istedi</h2>
+                <UButton v-if="canEdit" class="ml-auto" variant="outline" size="xs" icon="i-hugeicons-ai-magic" :loading="aiBusy === 'revise'" @click="aiRevise">AI ile uygula</UButton>
+              </div>
+              <p class="mt-3 border-l-2 border-rose-300 pl-3 text-[14px] leading-relaxed whitespace-pre-line text-pretty text-stone-700">{{ lastRevisionNote }}</p>
             </div>
+
+            <div v-if="canEdit" class="surface p-5">
+              <div class="flex items-center gap-2">
+                <h2 class="text-[15px] font-semibold text-ink">Brief</h2>
+                <UButton class="ml-auto" variant="outline" size="xs" icon="i-hugeicons-ai-magic" :loading="aiBusy === 'draft'" @click="aiDraft">Taslak üret</UButton>
+              </div>
+              <UTextarea v-model="draft.brief" :rows="2" autoresize variant="none" class="mt-2 w-full" :ui="{ base: 'px-0 text-[14px]' }" placeholder="Brief yok" />
+              <UInput v-model="draft.tone" placeholder="Ton (ör. samimi)" class="mt-2 w-56" />
+            </div>
+
+            <AiSuggestion v-if="suggestion" :title="suggestion.title" :body="suggestion.body" @apply="applySuggestion" @discard="suggestion = null" />
+
+            <div class="surface p-5 sm:p-6">
+              <template v-if="canEdit">
+                <UInput v-model="draft.title" placeholder="Başlık" class="w-full" />
+                <UTextarea v-model="draft.body" :rows="12" autoresize class="mt-3 w-full" :ui="{ base: 'text-[15px] leading-relaxed' }" placeholder="İçerik metni…" />
+              </template>
+              <template v-else>
+                <div v-if="!isAm && content.brief" class="mb-5 border-b border-stone-100 pb-4 text-[13px] text-stone-500">
+                  <span class="font-medium text-stone-700">Brief:</span> {{ content.brief }}
+                </div>
+                <ReviewText
+                  v-model:notes="notes"
+                  :text="content.body || '—'"
+                  :annotatable="awaitingMe"
+                  large
+                  @added="onNoteAdded"
+                />
+              </template>
+            </div>
+          </template>
+
+          <div v-else class="surface overflow-hidden">
+            <VersionDiff :transitions="content.transitions" :current-body="content.body ?? ''" :current-version="content.version" />
           </div>
-          <p v-if="!content.allowed_actions.length && !canEdit" class="text-right text-xs text-zinc-400">
-            Bu durumda sizin için yapılacak bir işlem yok.
-          </p>
         </div>
 
-        <!-- side column -->
-        <aside class="space-y-4">
-          <div v-if="canEdit" class="space-y-3 rounded-xl bg-white p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06)]">
-            <UFormField label="Teslim tarihi">
-              <UInput v-model="draft.due_date" type="date" class="w-full" />
-            </UFormField>
-            <UFormField label="Sorumlu">
-              <USelect v-model="draft.assignee_id" :items="managerItems" class="w-full" />
-            </UFormField>
-          </div>
+        <!-- side -->
+        <aside class="space-y-4 lg:sticky lg:top-0">
+          <section v-if="awaitingMe" class="surface p-4">
+            <div class="mb-3 flex items-center gap-2">
+              <UIcon name="i-hugeicons-comment-01" class="size-[18px] text-stone-500" />
+              <h2 class="text-[15px] font-semibold text-ink">Revizyon notları</h2>
+              <span v-if="notes.length" class="ml-auto grid h-5 min-w-5 place-items-center rounded-md bg-brand-500 px-1 text-[11px] font-semibold text-white tabular-nums">{{ notes.length }}</span>
+            </div>
+            <RevisionComposer
+              v-if="revising || notes.length"
+              v-model:notes="notes"
+              v-model:general="generalNote"
+              :focus-id="focusNote"
+              :busy="busy === 'request_revision'"
+              @submit="n => transition('request_revision', 'revision_requested', n)"
+              @cancel="revising = false; notes = []; generalNote = ''"
+            />
+            <p v-else class="text-[13px] text-pretty text-stone-500">
+              Bir değişiklik isterseniz metinde ilgili bölümü seçip not ekleyin; notlar seçtiğiniz cümleyle birlikte ajansa gider.
+            </p>
+          </section>
 
-          <div class="rounded-xl bg-white p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06)]">
-            <h3 class="mb-3 text-xs font-medium uppercase tracking-wide text-zinc-500">Geçmiş</h3>
+          <section class="surface">
+            <h2 class="px-4 pt-4 text-[15px] font-semibold text-ink">Bilgiler</h2>
+            <dl class="mt-2 divide-y divide-stone-100 text-[13px]">
+              <div class="flex items-center justify-between gap-3 px-4 py-2.5">
+                <dt class="text-stone-500">Müşteri</dt><dd class="truncate font-medium text-ink">{{ content.customer?.name }}</dd>
+              </div>
+              <div class="flex items-center justify-between gap-3 px-4 py-2.5">
+                <dt class="text-stone-500">Tür</dt><dd class="text-ink">{{ content.type_label }}</dd>
+              </div>
+              <div class="flex items-center justify-between gap-3 px-4 py-2.5">
+                <dt class="text-stone-500">Teslim</dt>
+                <dd v-if="canEdit"><UInput v-model="draft.due_date" type="date" size="xs" class="w-36" /></dd>
+                <dd v-else :class="content.is_overdue ? 'font-medium text-red-600' : 'text-ink'">{{ dueLabel(content.due_date, content.is_overdue) }}</dd>
+              </div>
+              <div v-if="isAm" class="flex items-center justify-between gap-3 px-4 py-2.5">
+                <dt class="text-stone-500">Sorumlu</dt>
+                <dd v-if="canEdit"><USelect v-model="draft.assignee_id" :items="managerItems" size="xs" class="w-36" /></dd>
+                <dd v-else class="flex items-center gap-1.5 text-ink"><InitialsAvatar :name="content.assignee?.name" size="xs" />{{ content.assignee?.name }}</dd>
+              </div>
+              <div class="flex items-center justify-between gap-3 px-4 py-2.5">
+                <dt class="text-stone-500">Sürüm</dt><dd class="text-ink tabular-nums">{{ content.version ? `v${content.version}` : 'Henüz gönderilmedi' }}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="surface p-4">
+            <h2 class="mb-4 text-[15px] font-semibold text-ink">Geçmiş</h2>
             <TransitionTimeline :items="content.transitions" />
-          </div>
+          </section>
         </aside>
       </div>
-
-      <UModal v-model:open="revisionOpen" title="Revizyon iste" description="Ne değişmeli? Not isteğe bağlıdır ama ekibin işini kolaylaştırır.">
-        <template #body>
-          <UTextarea v-model="revisionNote" :rows="4" autoresize autofocus class="w-full" placeholder="Ör. Daha kısa olsun, kampanya tarihini ekleyin." :maxlength="2000" />
-        </template>
-        <template #footer>
-          <div class="flex w-full justify-end gap-2">
-            <UButton color="neutral" variant="ghost" @click="revisionOpen = false">Vazgeç</UButton>
-            <UButton color="warning" icon="i-lucide-rotate-ccw" :loading="busy === 'request_revision'" @click="transition('request_revision', 'revision_requested', revisionNote)">
-              Revizyon iste
-            </UButton>
-          </div>
-        </template>
-      </UModal>
     </template>
   </UDashboardPanel>
 </template>

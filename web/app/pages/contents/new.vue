@@ -47,16 +47,16 @@ async function submit() {
 <template>
   <UDashboardPanel id="content-new">
     <template #header>
-      <UDashboardNavbar title="Yeni içerik">
-        <template #leading>
-          <UButton to="/contents" icon="i-lucide-arrow-left" color="neutral" variant="ghost" aria-label="Geri" />
-        </template>
-      </UDashboardNavbar>
+      <TopBar :crumbs="[{ label: 'İçerikler', to: '/contents' }, { label: 'Yeni içerik' }]" />
     </template>
     <template #body>
-      <div class="mx-auto w-full max-w-5xl">
-        <ContentForm v-model="state" :customers="customers ?? []" :managers="managers ?? []" :submitting="submitting" submit-label="Taslak olarak kaydet" @submit="submit" />
-      </div>
+      <PageTitle title="Yeni içerik" description="Brief'i yazın, isterseniz AI ile taslak üretin; içerik taslak olarak kaydedilir.">
+        <template #actions>
+          <UButton variant="outline" to="/contents">Vazgeç</UButton>
+          <UButton icon="i-hugeicons-floppy-disk" :loading="submitting" form="content-form" type="submit">Taslak olarak kaydet</UButton>
+        </template>
+      </PageTitle>
+      <ContentForm id="content-form" v-model="state" :customers="customers ?? []" :managers="managers ?? []" @submit="submit" />
     </template>
   </UDashboardPanel>
 </template>

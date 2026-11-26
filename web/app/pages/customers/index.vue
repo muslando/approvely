@@ -55,35 +55,59 @@ async function remove(c: Customer) {
 <template>
   <UDashboardPanel id="customers">
     <template #header>
-      <UDashboardNavbar title="Müşteriler">
-        <template #right>
-          <UButton icon="i-lucide-plus" size="sm" @click="openForm()">Yeni müşteri</UButton>
-        </template>
-      </UDashboardNavbar>
+      <TopBar :crumbs="[{ label: 'Müşteriler' }]" />
     </template>
 
     <template #body>
-      <div class="mx-auto w-full max-w-5xl overflow-hidden rounded-xl bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.06)]">
-        <div v-if="!customers?.length" class="px-4 py-10 text-center text-sm text-zinc-500">Henüz müşteri yok.</div>
-        <ul v-else class="divide-y divide-zinc-100">
-          <li v-for="c in customers" :key="c.id" class="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
-            <div class="min-w-0 flex-1">
-              <NuxtLink :to="`/contents?customer_id=${c.id}`" class="text-sm font-medium text-zinc-900 hover:underline">{{ c.name }}</NuxtLink>
-              <div class="truncate text-xs text-zinc-500">
-                {{ c.contact_email || 'E-posta yok' }}
-                <template v-if="c.approvers.length"> · Onaycı: {{ c.approvers.map(a => a.name).join(', ') }}</template>
+      <PageTitle title="Müşteriler" :description="`${customers?.length ?? 0} firma · onaycıları ve sorumlu hesap yöneticileri`">
+        <template #actions>
+          <UButton variant="outline" icon="i-hugeicons-files-02" to="/contents">İçerikler</UButton>
+          <UButton icon="i-hugeicons-add-01" @click="openForm()">Yeni müşteri</UButton>
+        </template>
+      </PageTitle>
+      <div>
+        <div v-if="!customers?.length" class="surface flex flex-col items-center gap-3 px-4 py-16 text-center">
+          <span class="grid size-10 place-items-center rounded-full bg-stone-100 text-stone-400"><UIcon name="i-hugeicons-building-03" class="size-5" /></span>
+          <p class="text-sm text-stone-500">Henüz müşteri yok.</p>
+          <UButton icon="i-hugeicons-add-01" size="sm" @click="openForm()">İlk müşteriyi ekle</UButton>
+        </div>
+        <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <article v-for="c in customers" :key="c.id" class="surface group flex flex-col p-5">
+            <div class="flex items-start gap-3">
+              <InitialsAvatar :name="c.name" size="lg" square />
+              <div class="min-w-0 flex-1">
+                <NuxtLink :to="`/contents?customer_id=${c.id}`" class="block truncate font-semibold text-stone-900 hover:underline">{{ c.name }}</NuxtLink>
+                <p class="truncate text-xs text-stone-500">{{ c.contact_email || 'E-posta yok' }}</p>
               </div>
+              <UDropdownMenu
+                :items="[[{ label: 'Düzenle', icon: 'i-hugeicons-pencil-edit-02', onSelect: () => openForm(c) }, { label: 'İçerikleri gör', icon: 'i-hugeicons-files-02', to: `/contents?customer_id=${c.id}` }, { label: 'Yeni içerik', icon: 'i-hugeicons-add-01', to: `/contents/new?customer_id=${c.id}` }], [{ label: 'Sil', icon: 'i-hugeicons-delete-02', color: 'error', onSelect: () => remove(c) }]]"
+                :content="{ align: 'end' }"
+              >
+                <UButton icon="i-hugeicons-more-horizontal" color="neutral" variant="ghost" size="sm" aria-label="İşlemler" />
+              </UDropdownMenu>
             </div>
-            <div class="flex items-center gap-4 text-xs text-zinc-500">
-              <span>Sorumlu: {{ c.account_manager?.name ?? '—' }}</span>
-              <span class="tabular-nums">{{ c.contents_count }} içerik</span>
-              <div class="flex">
-                <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" aria-label="Düzenle" @click="openForm(c)" />
-                <UButton icon="i-lucide-trash-2" color="error" variant="ghost" size="sm" aria-label="Sil" @click="remove(c)" />
+
+            <dl class="mt-5 grid grid-cols-2 gap-3 border-t border-stone-100 pt-4 text-xs">
+              <div>
+                <dt class="text-stone-400">İçerik</dt>
+                <dd class="mt-0.5 text-xl font-semibold tracking-[-0.02em] text-ink tabular-nums">{{ c.contents_count }}</dd>
               </div>
+              <div class="min-w-0">
+                <dt class="text-stone-400">Sorumlu</dt>
+                <dd class="mt-1 flex items-center gap-1.5 text-stone-700">
+                  <InitialsAvatar :name="c.account_manager?.name" size="xs" />
+                  <span class="truncate">{{ c.account_manager?.name ?? '—' }}</span>
+                </dd>
+              </div>
+            </dl>
+
+            <div class="mt-4 flex items-center gap-2 text-xs text-stone-500">
+              <UIcon name="i-hugeicons-checkmark-badge-01" class="size-4 text-stone-400" />
+              <span v-if="c.approvers.length" class="truncate">Onaycı: {{ c.approvers.map(a => a.name).join(', ') }}</span>
+              <span v-else class="text-stone-400">Onaycı tanımlı değil</span>
             </div>
-          </li>
-        </ul>
+          </article>
+        </div>
       </div>
 
       <UModal v-model:open="open" :title="editingId ? 'Müşteriyi düzenle' : 'Yeni müşteri'">
@@ -99,7 +123,7 @@ async function remove(c: Customer) {
               <USelect v-model="form.account_manager_id" :items="managerItems" class="w-full" />
             </UFormField>
             <div class="flex justify-end gap-2">
-              <UButton color="neutral" variant="ghost" @click="open = false">Vazgeç</UButton>
+              <UButton variant="outline" @click="open = false">Vazgeç</UButton>
               <UButton type="submit" :loading="saving">Kaydet</UButton>
             </div>
           </UForm>

@@ -1,135 +1,122 @@
 <script setup lang="ts">
-import type { Content, Paginated, User } from '~/types/api'
+import type { Content, Paginated } from '~/types/api'
 
+/**
+ * Due-date calendar (kalan-ekranlar-v1 §3). Month grid or a single week row;
+ * state in the URL: ?m=2026-11 (month) or ?view=week&w=2026-11-23 (week, Monday).
+ */
 useHead({ title: 'Takvim · Approvely' })
-
-const user = useSanctumUser<User>()
-const isAm = computed(() => user.value?.role === 'account_manager')
+const route = useRoute()
+const router = useRouter()
 const { request } = useApi()
-const { dot, label } = useStatus()
 
-const mineOnly = ref(isAm.value)
-const { data, status } = await useAsyncData(
-  'calendar-contents',
-  () => request<Paginated<Content>>('/api/contents', { query: { per_page: 100, assignee: isAm.value && mineOnly.value ? 'me' : undefined } }),
-  { watch: [mineOnly] },
-)
-
-const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const todayKey = ymd(new Date())
-
-const cursor = ref(new Date(new Date().getFullYear(), new Date().getMonth(), 1, 12))
-const monthLabel = computed(() => cursor.value.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }))
-const weekdays = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
-
-const byDay = computed(() => {
-  const m = new Map<string, Content[]>()
-  for (const c of data.value?.data ?? []) {
-    const k = c.due_date.slice(0, 10)
-    m.set(k, [...(m.get(k) ?? []), c])
-  }
-  return m
-})
+const today = istanbulDate(new Date())
+const view = computed<'month' | 'week'>(() => (route.query.view === 'week' ? 'week' : 'month'))
+const month = computed(() => (/^\d{4}-\d{2}$/.test(String(route.query.m)) ? String(route.query.m) : today.slice(0, 7)))
+const weekStart = computed(() => weekOf(/^\d{4}-\d{2}-\d{2}$/.test(String(route.query.w)) ? String(route.query.w) : today)[0]!)
 
 const cells = computed(() => {
-  const first = new Date(cursor.value)
-  const start = new Date(first)
-  start.setDate(1 - ((first.getDay() + 6) % 7))
-  return Array.from({ length: 42 }, (_, i) => {
-    const d = new Date(start)
-    d.setDate(start.getDate() + i)
-    const key = ymd(d)
-    return { key, day: d.getDate(), inMonth: d.getMonth() === first.getMonth(), items: byDay.value.get(key) ?? [] }
-  })
+  if (view.value === 'week') return weekOf(weekStart.value).map(date => ({ date, inMonth: true, isToday: date === today }))
+  const [y, m] = month.value.split('-').map(Number) as [number, number]
+  return monthGrid(y, m - 1, today)
+})
+const range = computed(() => ({ from: cells.value[0]!.date, to: cells.value.at(-1)!.date }))
+
+const { data, status } = await useAsyncData(
+  'calendar',
+  () => request<Paginated<Content>>('/api/contents', { query: { due_from: range.value.from, due_to: range.value.to, per_page: 100 } }),
+  { watch: [range] },
+)
+const byDay = computed(() => {
+  const map = new Map<string, Content[]>()
+  for (const c of data.value?.data ?? []) map.set(c.due_date, [...(map.get(c.due_date) ?? []), c])
+  return map
 })
 
-const monthItems = computed(() => cells.value.filter(c => c.inMonth).flatMap(c => c.items))
-const monthOverdue = computed(() => monthItems.value.filter(c => c.is_overdue).length)
+const monthFmt = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const dayFmt = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+const title = computed(() => {
+  if (view.value === 'month') return monthFmt.format(new Date(`${month.value}-01T00:00:00Z`))
+  const end = addDays(weekStart.value, 6)
+  return `${dayFmt.format(new Date(`${weekStart.value}T00:00:00Z`))} – ${dayFmt.format(new Date(`${end}T00:00:00Z`))}`
+})
+const LIMIT = computed(() => (view.value === 'week' ? 12 : 3))
 
-function move(n: number) {
-  const d = new Date(cursor.value)
-  d.setMonth(d.getMonth() + n)
-  cursor.value = d
+const viewModel = computed({
+  get: () => view.value,
+  set: v => router.replace({ query: v === 'week' ? { view: 'week', w: weekOf(view.value === 'month' && month.value !== today.slice(0, 7) ? `${month.value}-01` : today)[0] } : { m: weekStart.value.slice(0, 7) } }),
+})
+function go(step: number) {
+  router.replace({ query: view.value === 'week' ? { view: 'week', w: addDays(weekStart.value, 7 * step) } : { m: shiftMonth(month.value, step) } })
 }
 function goToday() {
-  cursor.value = new Date(new Date().getFullYear(), new Date().getMonth(), 1, 12)
+  router.replace({ query: view.value === 'week' ? { view: 'week' } : {} })
 }
+defineShortcuts({ arrowleft: () => go(-1), arrowright: () => go(1) })
 </script>
 
 <template>
   <UDashboardPanel id="calendar">
-    <template #header>
-      <TopBar :crumbs="[{ label: 'Takvim' }]" />
-    </template>
-
     <template #body>
-      <PageTitle title="Takvim">
-        <template #description>
-          {{ monthItems.length }} teslim<span v-if="monthOverdue" class="text-red-600"> · {{ monthOverdue }} gecikmiş</span>
-        </template>
+      <BasePageHeader title="Takvim">
+        <template #subtitle><span class="first-letter:uppercase">{{ title }}</span> · teslim tarihine göre</template>
         <template #actions>
-          <UButton variant="outline" icon="i-hugeicons-files-02" to="/contents">Liste</UButton>
-          <UButton v-if="isAm" to="/contents/new" icon="i-hugeicons-add-01">Yeni içerik</UButton>
-          <UButton v-else to="/review" icon="i-hugeicons-task-done-01">Onay masası</UButton>
+          <BaseSegmented v-model="viewModel" label="Görünüm" :options="[{ value: 'week', label: 'Hafta' }, { value: 'month', label: 'Ay' }]" />
+          <UFieldGroup>
+            <UButton variant="outline" icon="i-hugeicons-arrow-left-01" aria-label="Önceki" @click="go(-1)" />
+            <UButton variant="outline" @click="goToday">Bugün</UButton>
+            <UButton variant="outline" icon="i-hugeicons-arrow-right-01" aria-label="Sonraki" @click="go(1)" />
+          </UFieldGroup>
         </template>
-        <template #toolbar>
-          <div class="flex items-center gap-3">
-            <UFieldGroup>
-              <UButton variant="outline" icon="i-hugeicons-arrow-left-01" aria-label="Önceki ay" @click="move(-1)" />
-              <UButton variant="outline" @click="goToday">Bugün</UButton>
-              <UButton variant="outline" icon="i-hugeicons-arrow-right-01" aria-label="Sonraki ay" @click="move(1)" />
-            </UFieldGroup>
-            <h2 class="text-[15px] font-semibold text-ink first-letter:uppercase">{{ monthLabel }}</h2>
-          </div>
-          <Segmented
-            v-if="isAm"
-            :model-value="mineOnly ? 'mine' : 'all'"
-            label="Kapsam"
-            :items="[{ label: 'Bana atananlar', value: 'mine' }, { label: 'Tüm ajans', value: 'all' }]"
-            @update:model-value="v => mineOnly = v === 'mine'"
-          />
-        </template>
-      </PageTitle>
+      </BasePageHeader>
 
-      <div class="surface overflow-hidden">
-        <div class="grid grid-cols-7 border-b border-stone-100 bg-stone-50/60">
-          <div v-for="w in weekdays" :key="w" class="px-3 py-2.5 text-xs font-medium text-stone-500">{{ w }}</div>
-        </div>
-        <div class="grid grid-cols-7" :class="{ 'opacity-60': status === 'pending' }">
+      <div class="overflow-x-auto" :class="status === 'pending' && 'opacity-60 transition-opacity'">
+        <div class="grid min-w-[760px] grid-cols-7 overflow-hidden rounded-[14px] border border-line">
+          <div v-for="d in ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']" :key="d" class="border-b border-line-2 bg-thead px-3 py-[9px] text-xs font-medium text-muted">{{ d }}</div>
           <div
             v-for="(c, i) in cells"
-            :key="c.key"
-            class="min-h-28 border-stone-100 p-1.5 sm:p-2"
-            :class="[i % 7 ? 'border-l' : '', i >= 7 ? 'border-t' : '', c.inMonth ? 'bg-white' : 'bg-stone-50/70']"
+            :key="c.date"
+            class="min-w-0 border-line-2 p-2 text-xs"
+            :class="[(i + 1) % 7 && 'border-r', i < cells.length - 7 && 'border-b', view === 'week' ? 'min-h-[360px]' : 'min-h-[112px]']"
           >
-            <div class="mb-1 flex items-center justify-between px-1">
-              <span
-                class="grid size-6 place-items-center rounded-md text-xs tabular-nums"
-                :class="c.key === todayKey ? 'bg-ink font-semibold text-white' : c.inMonth ? 'text-stone-700' : 'text-stone-400'"
-              >{{ c.day }}</span>
-              <span v-if="c.items.length > 3" class="text-[11px] text-stone-400 tabular-nums">+{{ c.items.length - 3 }}</span>
-            </div>
-            <div class="space-y-1">
-              <UTooltip v-for="item in c.items.slice(0, 3)" :key="item.id" :text="`${item.customer?.name} · ${label(item.status)}`">
+            <span
+              class="inline-grid size-[22px] place-items-center rounded-full font-medium"
+              :class="c.isToday ? 'bg-flame-500 text-white' : c.inMonth ? 'text-muted' : 'text-st-draft'"
+            >{{ Number(c.date.slice(8)) }}</span>
+            <ul class="mt-1 space-y-[5px]">
+              <li v-for="item in (byDay.get(c.date) ?? []).slice(0, LIMIT)" :key="item.id">
                 <NuxtLink
                   :to="`/contents/${item.id}`"
-                  class="flex items-center gap-1.5 truncate rounded-md px-1.5 py-1 text-[11.5px] font-medium ring-1 ring-inset transition-colors"
-                  :class="item.is_overdue ? 'bg-red-50 text-red-700 ring-red-100 hover:bg-red-100' : 'bg-white text-stone-700 ring-stone-200 hover:bg-stone-50'"
+                  class="flex items-center gap-1.5 rounded-[7px] px-[7px] py-1 hover:ring-1 hover:ring-line"
+                  :class="item.is_overdue ? 'bg-late-bg text-[#b42318]' : 'bg-thead text-ink'"
+                  :title="`${item.title} · ${item.customer?.name ?? ''} · ${STATUS_META[item.status].label}`"
                 >
-                  <span class="size-1.5 shrink-0 rounded-full" :class="item.is_overdue ? 'bg-red-500' : dot(item.status)" />
+                  <span class="size-[7px] shrink-0 rounded-full" :style="{ background: STATUS_META[item.status].hex }" />
                   <span class="truncate">{{ item.title }}</span>
                 </NuxtLink>
-              </UTooltip>
-            </div>
+              </li>
+              <li v-if="(byDay.get(c.date)?.length ?? 0) > LIMIT">
+                <UPopover :content="{ align: 'start' }">
+                  <button type="button" class="px-[7px] py-0.5 text-xs font-medium text-muted hover:text-ink">+{{ byDay.get(c.date)!.length - LIMIT }} daha</button>
+                  <template #content>
+                    <div class="w-64 p-2">
+                      <p class="px-1.5 pb-1.5 text-xs font-medium text-muted">{{ formatDate(c.date) }}</p>
+                      <NuxtLink
+                        v-for="item in byDay.get(c.date)"
+                        :key="item.id"
+                        :to="`/contents/${item.id}`"
+                        class="flex items-center gap-1.5 rounded-md px-1.5 py-1.5 text-[13px] text-ink hover:bg-thead"
+                      >
+                        <span class="size-[7px] shrink-0 rounded-full" :style="{ background: STATUS_META[item.status].hex }" />
+                        <span class="truncate">{{ item.title }}</span>
+                      </NuxtLink>
+                    </div>
+                  </template>
+                </UPopover>
+              </li>
+            </ul>
           </div>
         </div>
-      </div>
-
-      <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-500">
-        <span v-for="s in STATUSES.filter(s => isAm || s.value !== 'draft')" :key="s.value" class="inline-flex items-center gap-1.5">
-          <span class="size-2 rounded-full" :class="s.dot" /> {{ s.label }}
-        </span>
-        <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-red-500" /> Gecikmiş</span>
       </div>
     </template>
   </UDashboardPanel>

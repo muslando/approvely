@@ -25,3 +25,14 @@ export function weekOf(date: string): string[] {
   const monday = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86_400_000)
   return Array.from({ length: 7 }, (_, i) => iso(new Date(monday.getTime() + i * 86_400_000)))
 }
+
+/** "YYYY-MM" shifted by n months. */
+export function shiftMonth(ym: string, n: number): string {
+  const [y, m] = ym.split('-').map(Number) as [number, number]
+  return iso(new Date(Date.UTC(y, m - 1 + n, 1))).slice(0, 7)
+}
+
+/** Calendar day (YYYY-MM-DD) plus n days. */
+export function addDays(date: string, n: number): string {
+  return iso(new Date(new Date(`${date}T00:00:00Z`).getTime() + n * 86_400_000))
+}

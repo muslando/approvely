@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { istanbulDate, monthGrid } from './calendar'
+import { addDays, istanbulDate, monthGrid, shiftMonth } from './calendar'
 
 describe('monthGrid', () => {
   it('returns six Monday-first weeks', () => {
@@ -20,5 +20,17 @@ describe('monthGrid', () => {
 describe('istanbulDate', () => {
   it('uses the Istanbul calendar day', () => {
     expect(istanbulDate(new Date('2026-11-29T21:30:00Z'))).toBe('2026-11-30')
+  })
+})
+
+describe('shiftMonth / addDays', () => {
+  it('moves across year boundaries', () => {
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01')
+    expect(shiftMonth('2026-01', -1)).toBe('2025-12')
+  })
+
+  it('adds calendar days', () => {
+    expect(addDays('2026-11-30', 7)).toBe('2026-12-07')
+    expect(addDays('2026-03-02', -7)).toBe('2026-02-23')
   })
 })

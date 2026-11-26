@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ContentDetail, Ref as NamedRef, User } from '~/types/api'
+import type { ContentDetail, NamedRef, User } from '~/types/api'
 import type { ContentFormState } from '~/components/ContentForm.vue'
 import { apiErrorMessage } from '~/composables/useApi'
 

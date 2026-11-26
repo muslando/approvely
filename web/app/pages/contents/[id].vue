@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FetchError } from 'ofetch'
-import type { ContentDetail, Ref as NamedRef, Status, User } from '~/types/api'
+import type { ContentDetail, NamedRef, Status, User } from '~/types/api'
 import type { AnchoredNote } from '~/utils/revisionNote'
 import { apiErrorMessage } from '~/composables/useApi'
 

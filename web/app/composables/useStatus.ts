@@ -1,4 +1,5 @@
 import type { ContentType, Status } from '~/types/api'
+import { CHANNELS } from '~/utils/channels'
 
 type BadgeColor = 'neutral' | 'warning' | 'error' | 'success' | 'info' | 'primary'
 
@@ -11,13 +12,8 @@ export const STATUSES: { value: Status, label: string, color: BadgeColor, dot: s
   { value: 'published', label: 'Yayında', color: 'info', dot: 'bg-sky-500', pill: 'text-sky-700' },
 ]
 
-export const CONTENT_TYPES: { value: ContentType, label: string, icon: string }[] = [
-  { value: 'instagram', label: 'Instagram', icon: 'i-hugeicons-instagram' },
-  { value: 'blog', label: 'Blog', icon: 'i-hugeicons-note-01' },
-  { value: 'email', label: 'E-posta', icon: 'i-hugeicons-mail-01' },
-  { value: 'banner', label: 'Banner', icon: 'i-hugeicons-image-01' },
-  { value: 'video_script', label: 'Video senaryosu', icon: 'i-hugeicons-video-01' },
-]
+/** LEGACY shape for pages not yet rewritten; source of truth is utils/channels. */
+export const CONTENT_TYPES: { value: ContentType, label: string, icon: string }[] = CHANNELS.map(({ value, label, icon }) => ({ value, label, icon }))
 
 /** Workflow buttons. Secondary (outline) actions render left of the single solid one. */
 export const ACTION_LABELS: Record<string, { label: string, icon: string, variant: 'solid' | 'outline', order: number }> = {

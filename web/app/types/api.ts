@@ -1,6 +1,6 @@
 export type Role = 'account_manager' | 'client'
 export type Status = 'draft' | 'in_review' | 'revision_requested' | 'approved' | 'published'
-export type ContentType = 'instagram' | 'blog' | 'email' | 'banner' | 'video_script'
+export type ContentType = 'instagram' | 'facebook' | 'linkedin' | 'x' | 'tiktok' | 'youtube' | 'blog' | 'email' | 'banner' | 'video_script'
 
 export interface User {
   id: number
@@ -11,12 +11,13 @@ export interface User {
   customer: { id: number, name: string } | null
 }
 
-export interface Ref { id: number, name: string }
+export interface NamedRef { id: number, name: string }
 
 export interface Transition {
   id: number
   content_id: number
   content_title?: string
+  content_customer?: string | null
   from: Status | null
   to: Status
   from_label: string | null
@@ -44,8 +45,8 @@ export interface Content {
   body: string | null
   published_at: string | null
   updated_at: string
-  customer?: Ref
-  assignee?: Ref
+  customer?: NamedRef
+  assignee?: NamedRef
 }
 
 export interface ContentDetail extends Content {
@@ -62,19 +63,27 @@ export interface Customer {
   id: number
   name: string
   contact_email: string | null
-  account_manager: Ref | null
+  account_manager: NamedRef | null
   approvers: { id: number, name: string, email: string }[]
   contents_count: number
 }
+
+export type Period = 'week' | 'month' | 'quarter'
 
 export type StatusCounts = Record<Status, number>
 
 export interface AmDashboard {
   role: 'account_manager'
   scope: 'mine' | 'all'
+  period: Period
+  customer_id: number | null
   kpis: { in_review: number, overdue: number, revision_requested: number, due_this_week: number }
+  avg_approval_days: number | null
+  first_round_rate: number | null
+  funnel: { created: number, submitted: number, approved: number, published: number }
+  due_by_day: { date: string, count: number }[]
   urgent: Content[]
-  by_customer: { customer: Ref, counts: StatusCounts, overdue: number }[]
+  by_customer: { customer: NamedRef, counts: StatusCounts, overdue: number }[]
 }
 
 export interface ClientDashboard {

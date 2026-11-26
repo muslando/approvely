@@ -1,79 +1,88 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
+/* Design tokens — spec §5. Nothing outside this palette, one font, no monospace. */
 @theme static {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Onest", ui-sans-serif, system-ui, -apple-system, sans-serif;
 
-  /* Single accent: "needs action". Used sparingly (badges, progress, unread). */
-  --color-brand-50: #fff4ed;
-  --color-brand-100: #ffe6d4;
-  --color-brand-200: #ffc9a8;
-  --color-brand-300: #ffa271;
-  --color-brand-400: #ff7a3d;
-  --color-brand-500: #ff5b14;
-  --color-brand-600: #f04209;
-  --color-brand-700: #c7300a;
-  --color-brand-800: #9e2810;
-  --color-brand-900: #7f2510;
-  --color-brand-950: #451006;
+  /* Single accent: "needs action", revision, AI, data viz. */
+  --color-flame-50: #fef4ee;
+  --color-flame-100: #fde3d3;
+  --color-flame-200: #fbc9aa;
+  --color-flame-300: #f7a577;
+  --color-flame-400: #f4793c;
+  --color-flame-500: #f15a0f;
+  --color-flame-600: #d6470a;
+  --color-flame-700: #b0390b;
+  --color-flame-800: #8c2f10;
+  --color-flame-900: #722910;
+  --color-flame-950: #3e1206;
 
-  --color-canvas: #f5f5f4;
-  --color-ink: #0a0a0a;
+  --color-ink: #16130f;
+  --color-ink-2: #26251e;
+  --color-muted: #78716c;
+  --color-faint: #a8a29e;
+  --color-line: #e7e5e4;
+  --color-line-2: #eeeeec;
+  --color-side: #f4f4f3;
+  --color-thead: #f7f7f6;
+
+  /* Status dots */
+  --color-st-draft: #d6d3d1;
+  --color-st-review: #f7a577;
+  --color-st-revision: #f15a0f;
+  --color-st-approved: #16a34a;
+  --color-st-published: #26251e;
+  --color-late: #d23f2c;
+  --color-late-bg: #fef5f4;
+
+  /* Avatars */
+  --color-av-am: #e7e5e4;
+  --color-av-client: #fde3d3;
+
+  /* LEGACY (removed in Task 14): old pages still reference brand-* and canvas. */
+  --color-brand-50: #fef4ee;
+  --color-brand-100: #fde3d3;
+  --color-brand-200: #fbc9aa;
+  --color-brand-300: #f7a577;
+  --color-brand-400: #f4793c;
+  --color-brand-500: #f15a0f;
+  --color-brand-600: #d6470a;
+  --color-brand-700: #b0390b;
+  --color-canvas: #f4f4f3;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 :root {
-  --ui-radius: 0.25rem;
+  --ui-radius: 0.625rem;
   --ui-bg: #ffffff;
-  --ui-border: var(--color-stone-200);
-  --ui-border-muted: var(--color-stone-100);
+  --ui-border: var(--color-line);
+  --ui-border-muted: var(--color-line-2);
+  --ui-border-accented: var(--color-line);
+  --ui-text: var(--color-ink-2);
+  --ui-text-muted: var(--color-muted);
+  --ui-text-dimmed: var(--color-faint);
   --ui-text-highlighted: var(--color-ink);
 }
 
 html,
 body {
-  background: var(--color-canvas);
+  background: var(--color-side);
 }
 
 body {
   -webkit-font-smoothing: antialiased;
-  color: var(--color-stone-700);
+  color: var(--color-ink-2);
+  font-variant-numeric: tabular-nums;
 }
 
 @layer components {
-/* White raised surface: hairline ring + soft lift. */
-.surface {
-  background: white;
-  border-radius: 0.5rem;
-  box-shadow: 0 0 0 1px rgb(12 10 9 / 0.06), 0 1px 2px rgb(12 10 9 / 0.04);
-}
-
-/* Small bordered chip (customer, type, date…). */
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  height: 1.375rem;
-  padding: 0 0.45rem;
-  border-radius: 0.25rem;
-  background: white;
-  box-shadow: inset 0 0 0 1px var(--color-stone-200);
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--color-stone-600);
-  white-space: nowrap;
-}
-
-/* Every pressable thing answers the press. */
-.press {
-  transition: transform 160ms var(--ease-out);
-}
-.press:active {
-  transform: scale(0.97);
-}
-
+  /* LEGACY (removed in Task 14) */
+  .surface { background: white; border-radius: 14px; box-shadow: 0 0 0 1px var(--color-line); }
+  .chip { display: inline-flex; align-items: center; gap: 0.3rem; height: 1.375rem; padding: 0 0.5rem; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--color-line); font-size: 0.75rem; font-weight: 500; color: var(--color-muted); white-space: nowrap; }
+  .press { transition: transform 160ms var(--ease-out); }
+  .press:active { transform: scale(0.97); }
 }
 
 @media (prefers-reduced-motion: reduce) {

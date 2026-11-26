@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Customer, Ref as NamedRef, User } from '~/types/api'
+import type { Customer, NamedRef, User } from '~/types/api'
 import { apiErrorMessage } from '~/composables/useApi'
 
 useHead({ title: 'Müşteriler · Approvely' })

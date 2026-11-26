@@ -1,9 +1,9 @@
-// Monochrome UI: neutral = stone, primary buttons are ink-black (color="neutral").
-// `brand` (orange) is the single accent and only marks "needs action".
+// Primary buttons are ink-black (color="neutral"); `flame` is the single accent
+// (needs action, revision, AI, data viz) — spec §5.
 export default defineAppConfig({
   ui: {
     colors: {
-      primary: 'brand',
+      primary: 'flame',
       neutral: 'stone',
     },
     icons: {
@@ -41,23 +41,12 @@ export default defineAppConfig({
       warning: 'i-hugeicons-alert-02',
     },
     button: {
-      slots: { base: 'press font-medium' },
-      defaultVariants: { color: 'neutral', size: 'sm' },
+      slots: { base: 'press font-medium rounded-[10px]' },
+      defaultVariants: { color: 'neutral', size: 'md' },
     },
-    input: { defaultVariants: { size: 'sm' } },
-    dashboardPanel: {
-      slots: {
-        root: 'min-h-0 h-svh lg:h-[calc(100svh-1rem)] lg:my-2 lg:me-2 bg-white lg:rounded-lg lg:ring-1 lg:ring-stone-200/80 lg:shadow-[0_1px_3px_rgb(12_10_9/0.04)] overflow-hidden lg:not-last:border-e-0',
-        body: 'gap-7 p-4 sm:px-8 sm:pt-8 sm:pb-12 *:shrink-0',
-      },
-    },
-    dashboardSidebar: {
-      slots: {
-        header: 'h-auto px-4 pt-5 pb-3',
-        body: 'px-3 gap-6',
-        footer: 'px-3 pb-3 pt-2',
-      },
-    },
-    select: { defaultVariants: { size: 'sm' } },
+    input: { defaultVariants: { size: 'md' } },
+    select: { defaultVariants: { size: 'md' } },
+    selectMenu: { defaultVariants: { size: 'md' } },
+    textarea: { defaultVariants: { size: 'md' } },
   },
 })

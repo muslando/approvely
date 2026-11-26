@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ContentType, Ref as NamedRef } from '~/types/api'
+import type { ContentType, NamedRef } from '~/types/api'
 import { apiErrorMessage } from '~/composables/useApi'
 
 export interface ContentFormState {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Content, Paginated, Ref as NamedRef, Status, User } from '~/types/api'
+import type { Content, Paginated, NamedRef, Status, User } from '~/types/api'
 
 useHead({ title: 'İçerikler · Approvely' })
 

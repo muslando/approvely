@@ -201,6 +201,9 @@ async function remove() {
         </UButton>
         <UButton v-if="canEdit && !editing" variant="outline" icon="i-hugeicons-edit-02" @click="editing = true; tab = 'text'">Metni düzenle</UButton>
         <UButton v-if="content.status === 'draft'" variant="ghost" icon="i-hugeicons-delete-02" @click="remove">Sil</UButton>
+        <span v-if="content.status === 'in_review'" class="inline-flex items-center gap-1.5 text-[13px] text-muted">
+          <UIcon name="i-hugeicons-hourglass" class="size-4 text-flame-400" />Müşteri onayında, {{ waitingFor(content.updated_at) }}
+        </span>
       </template>
       <span v-else-if="changeSummary" class="flex flex-wrap gap-x-2 text-[12.5px] text-muted">
         <span>v{{ changeSummary.from }} → v{{ changeSummary.to }}:</span>

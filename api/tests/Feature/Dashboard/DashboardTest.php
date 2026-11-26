@@ -61,3 +61,83 @@ it('never includes drafts or other customers for a client', function () {
         ->and($res->json('awaiting'))->toHaveCount(2)
         ->and(collect($res->json('awaiting'))->pluck('status')->unique()->all())->toBe(['in_review']);
 });
+
+describe('period metrics', function () {
+    beforeEach(function () {
+        $this->move = fn (Content $c, ?S $from, S $to, string $at) => \App\Models\ContentTransition::factory()->create([
+            'content_id' => $c->id, 'from_status' => $from, 'to_status' => $to,
+            'user_id' => $this->am->id, 'created_at' => Carbon::parse($at, 'Europe/Istanbul'),
+        ]);
+    });
+
+    it('computes average approval days from the last submission', function () {
+        $a = Content::factory()->status(S::Approved)->create(['customer_id' => $this->delta->id, 'assignee_id' => $this->am->id]);
+        $b = Content::factory()->status(S::Approved)->create(['customer_id' => $this->delta->id, 'assignee_id' => $this->am->id]);
+        ($this->move)($a, S::Draft, S::InReview, '2026-11-20 10:00');
+        ($this->move)($a, S::InReview, S::RevisionRequested, '2026-11-21 10:00');
+        ($this->move)($a, S::RevisionRequested, S::InReview, '2026-11-24 10:00');
+        ($this->move)($a, S::InReview, S::Approved, '2026-11-26 10:00');
+        ($this->move)($b, S::Draft, S::InReview, '2026-11-25 10:00');
+        ($this->move)($b, S::InReview, S::Approved, '2026-11-26 10:00');
+
+        $res = $this->actingAs($this->am)->getJson('/api/dashboard?period=month')->assertOk();
+
+        expect($res->json('period'))->toBe('month')
+            ->and($res->json('avg_approval_days'))->toEqual(1.5)
+            ->and($res->json('first_round_rate'))->toBe(50)
+            ->and($res->json('funnel'))->toBe(['created' => 7, 'submitted' => 2, 'approved' => 2, 'published' => 0]);
+    });
+
+    it('counts distinct contents in the funnel', function () {
+        $a = Content::factory()->status(S::InReview)->create(['customer_id' => $this->delta->id, 'assignee_id' => $this->am->id]);
+        ($this->move)($a, S::Draft, S::InReview, '2026-11-24 10:00');
+        ($this->move)($a, S::InReview, S::RevisionRequested, '2026-11-25 10:00');
+        ($this->move)($a, S::RevisionRequested, S::InReview, '2026-11-26 10:00');
+
+        $res = $this->actingAs($this->am)->getJson('/api/dashboard?period=week')->assertOk();
+
+        expect($res->json('funnel.submitted'))->toBe(1);
+    });
+
+    it('returns null metrics when nothing was approved in the period', function () {
+        $res = $this->actingAs($this->am)->getJson('/api/dashboard?period=week')->assertOk();
+
+        expect($res->json('avg_approval_days'))->toBeNull()
+            ->and($res->json('first_round_rate'))->toBeNull();
+    });
+
+    it('falls back to week for an unknown period', function () {
+        $this->actingAs($this->am)->getJson('/api/dashboard?period=decade')->assertOk()->assertJsonPath('period', 'week');
+    });
+
+    it('returns seven days of the current week with open contents', function () {
+        $res = $this->actingAs($this->am)->getJson('/api/dashboard?scope=all')->assertOk();
+
+        expect($res->json('due_by_day'))->toBe([
+            ['date' => '2026-11-23', 'count' => 0],
+            ['date' => '2026-11-24', 'count' => 0],
+            ['date' => '2026-11-25', 'count' => 1],
+            ['date' => '2026-11-26', 'count' => 1],
+            ['date' => '2026-11-27', 'count' => 0],
+            ['date' => '2026-11-28', 'count' => 0],
+            ['date' => '2026-11-29', 'count' => 1],
+        ]);
+    });
+
+    it('uses the Istanbul calendar week just after midnight on Monday', function () {
+        Carbon::setTestNow(Carbon::parse('2026-11-30 00:30', 'Europe/Istanbul'));
+
+        $res = $this->actingAs($this->am)->getJson('/api/dashboard')->assertOk();
+
+        expect($res->json('due_by_day.0.date'))->toBe('2026-11-30')
+            ->and($res->json('due_by_day.6.date'))->toBe('2026-12-06');
+    });
+
+    it('filters everything by customer_id', function () {
+        $res = $this->actingAs($this->am)->getJson("/api/dashboard?scope=all&customer_id={$this->akdeniz->id}")->assertOk();
+
+        expect($res->json('customer_id'))->toBe($this->akdeniz->id)
+            ->and(collect($res->json('by_customer'))->pluck('customer.name')->all())->toBe(['Akdeniz Gıda'])
+            ->and($res->json('kpis'))->toBe(['in_review' => 0, 'overdue' => 2, 'revision_requested' => 0, 'due_this_week' => 0]);
+    });
+});

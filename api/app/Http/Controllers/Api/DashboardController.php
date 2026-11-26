@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Domain\Dashboard\PeriodMetrics;
 use App\Enums\ContentStatus as S;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ContentResource;
@@ -23,13 +24,19 @@ class DashboardController extends Controller
 
         return response()->json($user->isClient()
             ? $this->forClient($user)
-            : $this->forAccountManager($user, $request->input('scope') === 'all' ? 'all' : 'mine'));
+            : $this->forAccountManager(
+                $user,
+                $request->input('scope') === 'all' ? 'all' : 'mine',
+                in_array($request->input('period'), PeriodMetrics::PERIODS, true) ? $request->input('period') : 'week',
+                $request->filled('customer_id') ? $request->integer('customer_id') : null,
+            ));
     }
 
-    private function forAccountManager(User $user, string $scope): array
+    private function forAccountManager(User $user, string $scope, string $period, ?int $customerId): array
     {
         $base = fn (): Builder => Content::query()
-            ->when($scope === 'mine', fn (Builder $q) => $q->where('assignee_id', $user->id));
+            ->when($scope === 'mine', fn (Builder $q) => $q->where('assignee_id', $user->id))
+            ->when($customerId, fn (Builder $q) => $q->where('customer_id', $customerId));
 
         $today = Content::today();
         $open = fn (): Builder => $base()->where('status', '<>', S::Published->value);
@@ -68,9 +75,28 @@ class DashboardController extends Controller
             return ['customer' => ['id' => $customer->id, 'name' => $customer->name], 'counts' => $counts, 'overdue' => $late];
         })->values();
 
+        $metrics = new PeriodMetrics($base(), PeriodMetrics::start($period, now()));
+
+        // Open contents per day of the current (Istanbul) week, Monday → Sunday.
+        $monday = PeriodMetrics::start('week', now());
+        $dueCounts = $open()
+            ->whereBetween('due_date', [$monday->toDateString(), $monday->addDays(6)->toDateString()])
+            ->select('due_date', DB::raw('count(*) as total'))->groupBy('due_date')->get()
+            ->mapWithKeys(fn ($row) => [$row->due_date->toDateString() => (int) $row->total]);
+        $dueByDay = collect(range(0, 6))->map(fn (int $i) => [
+            'date' => $d = $monday->addDays($i)->toDateString(),
+            'count' => $dueCounts[$d] ?? 0,
+        ])->all();
+
         return [
             'role' => 'account_manager',
             'scope' => $scope,
+            'period' => $period,
+            'customer_id' => $customerId,
+            'avg_approval_days' => $metrics->avgApprovalDays(),
+            'first_round_rate' => $metrics->firstRoundRate(),
+            'funnel' => $metrics->funnel(),
+            'due_by_day' => $dueByDay,
             'kpis' => $kpis,
             'urgent' => ContentResource::collection($urgent)->resolve(),
             'by_customer' => $byCustomer,

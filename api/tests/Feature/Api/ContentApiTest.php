@@ -159,3 +159,57 @@ it('creates content for the new social channels', function (string $type, string
     ['tiktok', 'TikTok'],
     ['youtube', 'YouTube'],
 ]);
+
+describe('list filters', function () {
+    beforeEach(function () {
+        $this->am = User::factory()->accountManager()->create();
+        $this->other = User::factory()->accountManager()->create();
+        $this->customer = Customer::factory()->create();
+        $this->client = User::factory()->client($this->customer)->create();
+
+        $make = fn (ContentStatus $s, User $who, string $type = 'instagram', string $due = '2026-12-10') => Content::factory()->status($s)
+            ->create(['customer_id' => $this->customer->id, 'assignee_id' => $who->id, 'type' => $type, 'due_date' => $due]);
+
+        $this->myDraft = $make(ContentStatus::Draft, $this->am, 'linkedin', '2026-11-01');
+        $this->myRevision = $make(ContentStatus::RevisionRequested, $this->am, 'facebook', '2026-11-30');
+        $this->myApproved = $make(ContentStatus::Approved, $this->am, 'instagram', '2026-12-01');
+        $this->myReview = $make(ContentStatus::InReview, $this->am, 'instagram', '2026-10-31');
+        $this->myPublished = $make(ContentStatus::Published, $this->am, 'x', '2026-11-15');
+        $this->theirDraft = $make(ContentStatus::Draft, $this->other, 'linkedin', '2026-11-20');
+    });
+
+    $ids = fn ($res) => collect($res->json('data'))->pluck('id')->sort()->values()->all();
+
+    it('filters by a list of channel types', function () use ($ids) {
+        $res = $this->actingAs($this->am)->getJson('/api/contents?type=linkedin,facebook,fax')->assertOk();
+
+        expect($ids($res))->toBe(collect([$this->myDraft->id, $this->myRevision->id, $this->theirDraft->id])->sort()->values()->all());
+    });
+
+    it('returns only my-turn items with turn=mine', function () use ($ids) {
+        $res = $this->actingAs($this->am)->getJson('/api/contents?turn=mine')->assertOk();
+
+        expect($ids($res))->toBe(collect([$this->myDraft->id, $this->myRevision->id, $this->myApproved->id])->sort()->values()->all());
+    });
+
+    it('returns items waiting on the client with turn=waiting', function () use ($ids) {
+        $res = $this->actingAs($this->am)->getJson('/api/contents?turn=waiting')->assertOk();
+
+        expect($ids($res))->toBe([$this->myReview->id]);
+    });
+
+    it('filters by an inclusive due date range', function () use ($ids) {
+        $res = $this->actingAs($this->am)->getJson('/api/contents?due_from=2026-11-01&due_to=2026-11-30')->assertOk();
+
+        expect($ids($res))->toBe(collect([$this->myDraft->id, $this->myRevision->id, $this->myPublished->id, $this->theirDraft->id])->sort()->values()->all());
+    });
+
+    it('ignores an invalid due date', function () {
+        $this->actingAs($this->am)->getJson('/api/contents?due_from=yarın')->assertOk()->assertJsonCount(6, 'data');
+    });
+
+    it('ignores turn for clients', function () {
+        // client sees non-drafts of own customer: revision, approved, in_review, published
+        $this->actingAs($this->client)->getJson('/api/contents?turn=mine')->assertOk()->assertJsonCount(4, 'data');
+    });
+});

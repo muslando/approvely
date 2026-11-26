@@ -1,8 +1,8 @@
-# Approvly — Müşteri ve İçerik Onay Platformu
+# Approvely — Müşteri ve İçerik Onay Platformu
 
 Ajans hesap yöneticilerinin içerik hazırlayıp müşteri onayına sunduğu, müşterinin onayladığı ya da notla revizyon istediği bir MVP.
 
-**Canlı demo:** https://<canlı-adres>
+**Canlı demo:** <canlı-adres>
 
 | Rol | E-posta |
 |---|---|

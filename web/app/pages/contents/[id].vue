@@ -18,7 +18,7 @@ if (error.value) {
   const status = (error.value as unknown as FetchError)?.statusCode ?? 404
   throw createError({ statusCode: status === 403 ? 403 : 404, statusMessage: 'İçerik bulunamadı.', fatal: true })
 }
-useHead({ title: () => `${content.value?.title ?? 'İçerik'} · Approvly` })
+useHead({ title: () => `${content.value?.title ?? 'İçerik'} · Approvely` })
 
 const { data: managers } = await useAsyncData('managers-options', () =>
   isAm.value ? request<NamedRef[]>('/api/account-managers') : Promise.resolve([] as NamedRef[]),

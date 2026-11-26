@@ -3,7 +3,7 @@ import type { ContentDetail, Ref as NamedRef, User } from '~/types/api'
 import type { ContentFormState } from '~/components/ContentForm.vue'
 import { apiErrorMessage } from '~/composables/useApi'
 
-useHead({ title: 'Yeni içerik · Approvly' })
+useHead({ title: 'Yeni içerik · Approvely' })
 
 const user = useSanctumUser<User>()
 if (user.value?.role !== 'account_manager') {

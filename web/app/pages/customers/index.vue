@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import type { Customer, NamedRef, User } from '~/types/api'
+import type { AmDashboard, Customer, NamedRef, StatusCounts, User } from '~/types/api'
 import { apiErrorMessage } from '~/composables/useApi'
 
+/** Customer cards (kalan-ekranlar-v1 §2): status mix, owner AM, approvers. */
 useHead({ title: 'Müşteriler · Approvely' })
 
 const user = useSanctumUser<User>()
@@ -11,23 +12,37 @@ if (user.value?.role !== 'account_manager') {
 
 const { request } = useApi()
 const toast = useToast()
-const { data: customers, refresh } = await useAsyncData('customers', () => request<Customer[]>('/api/customers'))
+const nav = useNavCounts()
+
+const { data: customers, refresh } = await useAsyncData('customers', async () => {
+  const res = await request<Customer[] | { data: Customer[] }>('/api/customers')
+  return Array.isArray(res) ? res : res.data
+})
+const { data: dash, refresh: refreshDash } = await useAsyncData('customers-counts', () => request<AmDashboard>('/api/dashboard', { query: { scope: 'all' } }))
 const { data: managers } = await useAsyncData('managers-options', () => request<NamedRef[]>('/api/account-managers'))
 const managerItems = computed(() => (managers.value ?? []).map(m => ({ label: m.name, value: m.id })))
 
+const EMPTY: StatusCounts = { draft: 0, in_review: 0, revision_requested: 0, approved: 0, published: 0 }
+const countsFor = (id: number) => dash.value?.by_customer.find(r => r.customer.id === id)?.counts ?? EMPTY
+
+
+// ---- create / edit
 const open = ref(false)
 const editingId = ref<number | null>(null)
-const form = reactive<{ name: string, contact_email: string, account_manager_id: number | undefined }>({ name: '', contact_email: '', account_manager_id: undefined })
+const form = reactive({ name: '', contact_email: '', account_manager_id: 0 })
+const errors = ref<Record<string, string>>({})
 const saving = ref(false)
 
 function openForm(c?: Customer) {
   editingId.value = c?.id ?? null
-  Object.assign(form, { name: c?.name ?? '', contact_email: c?.contact_email ?? '', account_manager_id: c?.account_manager?.id ?? user.value?.id })
+  errors.value = {}
+  Object.assign(form, { name: c?.name ?? '', contact_email: c?.contact_email ?? '', account_manager_id: c?.account_manager?.id ?? user.value?.id ?? 0 })
   open.value = true
 }
 
 async function save() {
   saving.value = true
+  errors.value = {}
   try {
     await request(editingId.value ? `/api/customers/${editingId.value}` : '/api/customers', {
       method: editingId.value ? 'PATCH' : 'POST',
@@ -35,9 +50,13 @@ async function save() {
     })
     open.value = false
     toast.add({ title: editingId.value ? 'Müşteri güncellendi' : 'Müşteri eklendi', color: 'success' })
-    await refresh()
+    await Promise.all([refresh(), nav.refresh()])
   }
-  catch (e) { toast.add({ title: apiErrorMessage(e), color: 'error' }) }
+  catch (e) {
+    const data = (e as { data?: { errors?: Record<string, string[]> } }).data
+    if (data?.errors) errors.value = Object.fromEntries(Object.entries(data.errors).map(([k, v]) => [k, v[0] ?? '']))
+    else toast.add({ title: apiErrorMessage(e), color: 'error' })
+  }
   finally { saving.value = false }
 }
 
@@ -46,87 +65,87 @@ async function remove(c: Customer) {
   try {
     await request(`/api/customers/${c.id}`, { method: 'DELETE' })
     toast.add({ title: 'Müşteri silindi', color: 'success' })
-    await refresh()
+    await Promise.all([refresh(), refreshDash(), nav.refresh()])
   }
   catch { /* toast shown by useApi */ }
 }
+
+const menu = (c: Customer) => [[
+  { label: 'Düzenle', icon: 'i-hugeicons-edit-02', onSelect: () => openForm(c) },
+  { label: 'İçerikleri gör', icon: 'i-hugeicons-files-02', to: `/contents?customer_id=${c.id}` },
+  { label: 'Yeni içerik', icon: 'i-hugeicons-add-01', to: `/contents/new?customer_id=${c.id}` },
+], [
+  { label: c.contents_count ? 'Sil (içeriği var)' : 'Sil', icon: 'i-hugeicons-delete-02', color: 'error' as const, disabled: c.contents_count > 0, onSelect: () => remove(c) },
+]]
 </script>
 
 <template>
   <UDashboardPanel id="customers">
-    <template #header>
-      <TopBar :crumbs="[{ label: 'Müşteriler' }]" />
-    </template>
-
     <template #body>
-      <PageTitle title="Müşteriler" :description="`${customers?.length ?? 0} firma · onaycıları ve sorumlu hesap yöneticileri`">
+      <BasePageHeader title="Müşteriler" :subtitle="`${customers?.length ?? 0} firma · sorumlu hesap yöneticileri ve onaycılar`">
         <template #actions>
-          <UButton variant="outline" icon="i-hugeicons-files-02" to="/contents">İçerikler</UButton>
           <UButton icon="i-hugeicons-add-01" @click="openForm()">Yeni müşteri</UButton>
         </template>
-      </PageTitle>
-      <div>
-        <div v-if="!customers?.length" class="surface flex flex-col items-center gap-3 px-4 py-16 text-center">
-          <span class="grid size-10 place-items-center rounded-full bg-stone-100 text-stone-400"><UIcon name="i-hugeicons-building-03" class="size-5" /></span>
-          <p class="text-sm text-stone-500">Henüz müşteri yok.</p>
-          <UButton icon="i-hugeicons-add-01" size="sm" @click="openForm()">İlk müşteriyi ekle</UButton>
-        </div>
-        <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <article v-for="c in customers" :key="c.id" class="surface group flex flex-col p-5">
-            <div class="flex items-start gap-3">
-              <InitialsAvatar :name="c.name" size="lg" square />
-              <div class="min-w-0 flex-1">
-                <NuxtLink :to="`/contents?customer_id=${c.id}`" class="block truncate font-semibold text-stone-900 hover:underline">{{ c.name }}</NuxtLink>
-                <p class="truncate text-xs text-stone-500">{{ c.contact_email || 'E-posta yok' }}</p>
-              </div>
-              <UDropdownMenu
-                :items="[[{ label: 'Düzenle', icon: 'i-hugeicons-pencil-edit-02', onSelect: () => openForm(c) }, { label: 'İçerikleri gör', icon: 'i-hugeicons-files-02', to: `/contents?customer_id=${c.id}` }, { label: 'Yeni içerik', icon: 'i-hugeicons-add-01', to: `/contents/new?customer_id=${c.id}` }], [{ label: 'Sil', icon: 'i-hugeicons-delete-02', color: 'error', onSelect: () => remove(c) }]]"
-                :content="{ align: 'end' }"
-              >
-                <UButton icon="i-hugeicons-more-horizontal" color="neutral" variant="ghost" size="sm" aria-label="İşlemler" />
-              </UDropdownMenu>
-            </div>
+      </BasePageHeader>
 
-            <dl class="mt-5 grid grid-cols-2 gap-3 border-t border-stone-100 pt-4 text-xs">
-              <div>
-                <dt class="text-stone-400">İçerik</dt>
-                <dd class="mt-0.5 text-xl font-semibold tracking-[-0.02em] text-ink tabular-nums">{{ c.contents_count }}</dd>
-              </div>
-              <div class="min-w-0">
-                <dt class="text-stone-400">Sorumlu</dt>
-                <dd class="mt-1 flex items-center gap-1.5 text-stone-700">
-                  <InitialsAvatar :name="c.account_manager?.name" size="xs" />
-                  <span class="truncate">{{ c.account_manager?.name ?? '—' }}</span>
-                </dd>
-              </div>
-            </dl>
+      <BaseCard v-if="!customers?.length">
+        <BaseEmpty icon="i-hugeicons-building-03" title="Henüz müşteri yok" description="İlk müşteriyi ekleyin; içerikleri ona bağlayabilirsiniz.">
+          <template #action><UButton icon="i-hugeicons-add-01" @click="openForm()">Yeni müşteri</UButton></template>
+        </BaseEmpty>
+      </BaseCard>
 
-            <div class="mt-4 flex items-center gap-2 text-xs text-stone-500">
-              <UIcon name="i-hugeicons-checkmark-badge-01" class="size-4 text-stone-400" />
-              <span v-if="c.approvers.length" class="truncate">Onaycı: {{ c.approvers.map(a => a.name).join(', ') }}</span>
-              <span v-else class="text-stone-400">Onaycı tanımlı değil</span>
+      <div v-else class="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+        <article v-for="c in customers" :key="c.id" class="flex flex-col rounded-[14px] bg-white p-[18px] ring-1 ring-line">
+          <header class="flex items-center gap-3">
+            <span class="grid size-[38px] shrink-0 place-items-center rounded-full text-[15px] font-bold text-white" :style="{ background: customerTone(c.name) }">{{ c.name.charAt(0).toLocaleUpperCase('tr') }}</span>
+            <div class="min-w-0 flex-1">
+              <NuxtLink :to="`/contents?customer_id=${c.id}`" class="block truncate text-[15px] font-semibold text-ink hover:underline">{{ c.name }}</NuxtLink>
+              <small class="block truncate text-xs text-muted">{{ c.contact_email || 'E-posta yok' }}</small>
             </div>
-          </article>
-        </div>
+            <UDropdownMenu :items="menu(c)" :content="{ align: 'end' }">
+              <UButton variant="ghost" icon="i-hugeicons-more-horizontal" square :aria-label="`${c.name} menüsü`" />
+            </UDropdownMenu>
+          </header>
+
+          <div class="mt-4 flex h-1.5 gap-0.5 overflow-hidden rounded bg-line-2">
+            <i v-for="s in STATUS_ORDER.filter(s => countsFor(c.id)[s])" :key="s" :style="{ flex: countsFor(c.id)[s], background: STATUS_META[s].hex }" />
+          </div>
+          <dl class="mt-3.5 grid grid-cols-4 text-xs text-muted">
+            <div><dd class="text-lg font-semibold text-ink">{{ countsFor(c.id).draft }}</dd><dt>Taslak</dt></div>
+            <div><dd class="text-lg font-semibold text-ink">{{ countsFor(c.id).in_review }}</dd><dt>Onayda</dt></div>
+            <div><dd class="text-lg font-semibold" :class="countsFor(c.id).revision_requested ? 'text-flame-500' : 'text-ink'">{{ countsFor(c.id).revision_requested }}</dd><dt>Revizyon</dt></div>
+            <div><dd class="text-lg font-semibold text-ink">{{ countsFor(c.id).published }}</dd><dt>Yayında</dt></div>
+          </dl>
+
+          <footer class="mt-4 flex items-center justify-between gap-3 border-t border-line-2 pt-3.5 text-[12.5px] text-muted">
+            <span class="truncate">Sorumlu: <b class="font-medium text-ink">{{ c.account_manager?.name ?? '—' }}</b></span>
+            <span v-if="c.approvers.length" class="flex shrink-0 -space-x-1.5" :title="c.approvers.map(a => a.name).join(', ')">
+              <BaseAvatar v-for="a in c.approvers.slice(0, 4)" :key="a.id" :name="a.name" tone="client" :size="24" class="rounded-full ring-2 ring-white" />
+            </span>
+            <span v-else class="shrink-0 text-faint">Onaycı yok</span>
+          </footer>
+        </article>
       </div>
 
       <UModal v-model:open="open" :title="editingId ? 'Müşteriyi düzenle' : 'Yeni müşteri'">
         <template #body>
-          <UForm :state="form" class="space-y-4" @submit="save">
-            <UFormField label="Firma adı" name="name" required>
+          <form id="customer-form" class="space-y-4" @submit.prevent="save">
+            <UFormField label="Firma adı" :error="errors.name" required>
               <UInput v-model="form.name" class="w-full" autofocus />
             </UFormField>
-            <UFormField label="İletişim e-postası" name="contact_email">
-              <UInput v-model="form.contact_email" type="email" class="w-full" />
+            <UFormField label="İletişim e-postası" :error="errors.contact_email">
+              <UInput v-model="form.contact_email" type="email" class="w-full" placeholder="iletisim@firma.com" />
             </UFormField>
-            <UFormField label="Sorumlu hesap yöneticisi" name="account_manager_id">
+            <UFormField label="Sorumlu hesap yöneticisi" :error="errors.account_manager_id" required>
               <USelect v-model="form.account_manager_id" :items="managerItems" class="w-full" />
             </UFormField>
-            <div class="flex justify-end gap-2">
-              <UButton variant="outline" @click="open = false">Vazgeç</UButton>
-              <UButton type="submit" :loading="saving">Kaydet</UButton>
-            </div>
-          </UForm>
+          </form>
+        </template>
+        <template #footer>
+          <div class="flex w-full justify-end gap-2">
+            <UButton variant="ghost" @click="open = false">Vazgeç</UButton>
+            <UButton type="submit" form="customer-form" :loading="saving">{{ editingId ? 'Kaydet' : 'Müşteri ekle' }}</UButton>
+          </div>
         </template>
       </UModal>
     </template>

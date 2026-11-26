@@ -33,7 +33,6 @@ function active(i: Item) {
 }
 const customerActive = (id: number) => route.path === '/contents' && Number(route.query.customer_id) === id
 
-const DOTS = ['#F15A0F', '#57534E', '#A8A29E', '#26251E']
 </script>
 
 <template>
@@ -82,14 +81,14 @@ const DOTS = ['#F15A0F', '#57534E', '#A8A29E', '#26251E']
           Müşteriler <UIcon name="i-hugeicons-arrow-right-01" class="size-3.5" />
         </NuxtLink>
         <ul class="space-y-0.5">
-          <li v-for="(c, idx) in customers" :key="c.id">
+          <li v-for="c in customers" :key="c.id">
             <NuxtLink
               :to="{ path: '/contents', query: { customer_id: c.id } }"
               class="flex items-center gap-2.5 rounded-[9px] px-2.5 py-2 text-sm transition-colors duration-150"
               :class="customerActive(c.id) ? 'bg-white font-semibold text-ink shadow-[0_0_0_1px_var(--color-line-2)]' : 'text-stone-700 hover:bg-white/60'"
               @click="emit('navigate')"
             >
-              <span class="size-2 shrink-0 rounded-full" :style="{ background: DOTS[idx % DOTS.length] }" />
+              <span class="size-2 shrink-0 rounded-full" :style="{ background: customerTone(c.name) }" />
               <span class="truncate">{{ c.name }}</span>
               <span class="ml-auto rounded-md bg-line px-1.5 text-[11px] leading-[18px] font-medium text-muted">{{ c.count }}</span>
             </NuxtLink>

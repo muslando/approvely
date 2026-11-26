@@ -1,0 +1,68 @@
+# Approvly — Müşteri ve İçerik Onay Platformu
+
+Ajans hesap yöneticilerinin içerik hazırlayıp müşteri onayına sunduğu, müşterinin onayladığı ya da notla revizyon istediği bir MVP.
+
+**Canlı demo:** https://<canlı-adres>
+
+| Rol | E-posta | Şifre |
+|---|---|---|
+| Hesap yöneticisi | `elif@ajans.test` | `test-only-demo-password` |
+| Müşteri onaycısı (Delta Otel) | `ayse@deltaotel.test` | `test-only-demo-password` |
+
+Giriş ekranındaki **"Hesap yöneticisi olarak gir" / "Müşteri olarak gir"** butonları tek tıkla giriş yapar. Diğer hesaplar: `can@ajans.test`, `burak@akdenizgida.test`, `selin@mavitekstil.test` (hepsi `test-only-demo-password`).
+
+> Backend ücretsiz Render planında çalışır; uzun süre istek gelmezse ilk açılış 30–50 sn sürebilir. Giriş ekranı sunucuyu otomatik uyandırır.
+
+## Özellikler
+
+- **Onay akışı:** Taslak → Onayda → Revizyon istendi → Onaylandı → Yayında. Geçersiz geçişler sunucuda reddedilir (422), yanlış rol 403 alır.
+- **İki rol, veri izolasyonu:** müşteri yalnızca kendi firmasının içeriklerini görür, taslakları hiç görmez (başka firmanın içeriğine erişim 404).
+- **Geçmiş:** her durum değişikliği kim / ne zaman / not / o anki metnin kopyası ve versiyonuyla, yalnızca eklenebilir şekilde saklanır.
+- **Özet ekranı:** onay bekleyenler, gecikenler, 2 gün içinde teslim edilecekler, müşteri bazında durum dağılımı.
+- **AI (Gemini):** brief'ten taslak metin üretme ve müşterinin revizyon notunu metne uygulama. Çıktı öneri olarak gelir, kaydedilmeden metni değiştirmez.
+- İçerik listesi ve kanban pano görünümü, filtreler, mobil uyumlu arayüz.
+
+## Mimari
+
+```
+Tarayıcı ──► Vercel: Nuxt 4 (SSR) ── /backend/** proxy ──► Render: Laravel 13 API (Docker) ──► Neon: PostgreSQL 17
+                                                               └──► Gemini API
+```
+
+Tarayıcı yalnızca Nuxt origin'iyle konuşur; Laravel'e Nuxt sunucusu üzerinden gidilir. Sanctum session cookie'si birinci taraf ve `HttpOnly` kalır, CORS ve token saklama sorunu olmaz. Ayrıntılar ve gerekçeler: [docs/NOT.md](docs/NOT.md).
+
+```
+api/   Laravel API — app/Domain/Approval (onay akışı), app/Domain/Ai (AI katmanı), tests/
+web/   Nuxt 4 + Nuxt UI arayüzü
+docs/  Teslim notu, tasarım dokümanı ve uygulama planı
+```
+
+## Lokal kurulum
+
+Gereksinimler: PHP 8.4, Composer, Node 22+, Docker.
+
+```bash
+docker compose up -d db                 # PostgreSQL 17 → localhost:54329 (onay, onay_test)
+
+cd api
+composer install
+cp .env.example .env && php artisan key:generate
+php artisan migrate --seed              # demo hesaplar ve içerikler
+php artisan serve --port=8000
+
+cd ../web
+npm install
+npm run dev                             # http://localhost:3000
+```
+
+AI varsayılan olarak `AI_DRIVER=fake` ile çalışır (anahtar gerekmez). Gerçek çağrı için `api/.env` içinde `AI_DRIVER=gemini` ve `GEMINI_API_KEY` tanımlayın.
+
+Demo verisini sıfırlamak: `php artisan demo:reset`
+
+## Testler
+
+```bash
+cd api && ./vendor/bin/pest
+```
+
+85 test, PostgreSQL üzerinde çalışır (SQLite değil — CHECK constraint'ler ve satır kilidi gerçek veritabanında doğrulanır). Kapsam: geçerli 5 geçişin her biri, geçersiz 20 geçişin hepsi, yanlış rol, başka müşteri, bayat istek / eşzamanlılık, boş metinle gönderim, düzenleme kilidi, izolasyon (liste, detay, geçiş, AI), dashboard sayımları, AI sürücüsü (bozuk JSON, timeout, model fallback). CI: GitHub Actions.

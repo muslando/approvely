@@ -1,0 +1,52 @@
+name: API tests
+
+on:
+  push:
+    paths: ['api/**', '.github/workflows/api-tests.yml']
+  pull_request:
+    paths: ['api/**']
+
+jobs:
+  pest:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: onay
+          POSTGRES_PASSWORD: onay
+          POSTGRES_DB: onay_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U onay"
+          --health-interval 2s
+          --health-retries 20
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_USERNAME: onay
+      DB_PASSWORD: onay
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql
+          coverage: none
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: api/vendor
+          key: composer-${{ hashFiles('api/composer.lock') }}
+
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - run: ./vendor/bin/pest

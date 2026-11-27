@@ -15,7 +15,7 @@ const links = [
   { label: 'Hareketler', icon: 'i-hugeicons-timeline-list', to: '/activity' },
   { label: 'Ayarlar', icon: 'i-hugeicons-settings-01', to: '/settings' },
 ]
-const row = 'flex min-h-[52px] w-full items-center gap-3.5 rounded-[12px] px-3 text-left text-[15px] text-ink transition-colors active:bg-side'
+const row = 'flex min-h-[52px] w-full items-center gap-3.5 rounded-[10px] px-3 text-left text-[15px] text-ink transition-colors active:bg-side'
 </script>
 
 <template>

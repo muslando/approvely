@@ -78,7 +78,7 @@ function addNote() {
     <button
       v-if="pending"
       type="button"
-      class="absolute z-20 inline-flex h-8 -translate-x-1/2 items-center gap-1.5 rounded-[9px] bg-ink px-2.5 text-xs font-medium whitespace-nowrap text-white shadow-[0_6px_16px_-6px_rgb(0_0_0/0.4)] max-lg:h-11 max-lg:rounded-[12px] max-lg:px-4 max-lg:text-[15px]"
+      class="absolute z-20 inline-flex h-8 -translate-x-1/2 items-center gap-1.5 rounded-[9px] bg-ink px-2.5 text-xs font-medium whitespace-nowrap text-white shadow-[0_6px_16px_-6px_rgb(0_0_0/0.4)] max-lg:h-11 max-lg:rounded-[10px] max-lg:px-4 max-lg:text-[15px]"
       :class="pending.below ? 'translate-y-3' : '-translate-y-[calc(100%+8px)]'"
       :style="{ left: `${pending.x}px`, top: `${pending.y}px` }"
       @mousedown.prevent

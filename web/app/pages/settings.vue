@@ -27,7 +27,7 @@ const row = 'flex min-h-[56px] w-full items-center gap-3.5 px-4 text-left text-[
 
       <!-- Mobile settings screen -->
       <div class="flex flex-col gap-6 lg:hidden">
-        <section class="flex items-center gap-4 rounded-[16px] bg-white px-4 py-4 ring-1 ring-line">
+        <section class="flex items-center gap-4 rounded-[14px] bg-white px-4 py-4 ring-1 ring-line">
           <BaseAvatar :name="user?.name" :src="user?.avatar_url" :tone="user?.role === 'client' ? 'client' : 'am'" :size="60" />
           <div class="min-w-0">
             <p class="truncate text-[18px] font-semibold text-ink">{{ user?.name }}</p>
@@ -38,7 +38,7 @@ const row = 'flex min-h-[56px] w-full items-center gap-3.5 px-4 text-left text-[
 
         <section>
           <h2 class="px-4 pb-2 text-[13px] font-medium tracking-[0.04em] text-faint uppercase">Hesap</h2>
-          <div class="divide-y divide-line-2 overflow-hidden rounded-[16px] bg-white ring-1 ring-line">
+          <div class="divide-y divide-line-2 overflow-hidden rounded-[14px] bg-white ring-1 ring-line">
             <button type="button" :class="row" @click="editOpen = true">
               <UIcon name="i-hugeicons-user-edit-01" class="size-[22px] text-stone-500" />
               <span class="flex-1 text-ink">Profili düzenle</span>
@@ -48,7 +48,7 @@ const row = 'flex min-h-[56px] w-full items-center gap-3.5 px-4 text-left text-[
         </section>
 
         <section class="mt-2">
-          <div class="overflow-hidden rounded-[16px] bg-white ring-1 ring-line">
+          <div class="overflow-hidden rounded-[14px] bg-white ring-1 ring-line">
             <button type="button" :class="row" class="justify-center font-medium text-late" @click="logout()">
               <UIcon name="i-hugeicons-logout-03" class="size-[22px]" />Çıkış yap
             </button>

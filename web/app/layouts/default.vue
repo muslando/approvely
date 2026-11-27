@@ -133,7 +133,7 @@ defineShortcuts({
         group: 'p-2 space-y-0.5',
         label: 'px-2.5 pt-1.5 pb-2 text-[11px] font-medium tracking-[0.06em] text-faint uppercase max-lg:text-[12px]',
         // Mobile: phone-readable rows (16px, 48px tall), like the rest of the mobile shell.
-        item: 'items-center px-2.5 py-2 gap-2.5 text-sm before:inset-0 before:rounded-[9px] data-highlighted:before:bg-side max-lg:min-h-12 max-lg:gap-3.5 max-lg:text-[16px]',
+        item: 'items-center px-2.5 py-2 gap-2.5 text-sm before:inset-0 before:rounded-[10px] data-highlighted:before:bg-side max-lg:min-h-12 max-lg:gap-3.5 max-lg:text-[16px]',
         itemLeadingIcon: 'size-4 text-stone-500 group-data-highlighted:not-group-data-disabled:text-stone-500 max-lg:size-5',
         itemLabelBase: 'text-ink',
         itemLabelSuffix: 'ms-2 text-faint',

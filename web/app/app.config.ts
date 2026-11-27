@@ -10,7 +10,7 @@
  */
 // Literal class strings (not built at runtime) so Tailwind's scanner picks them up.
 const menuTheme = {
-  slots: { item: 'items-center before:rounded-[8px] max-lg:min-h-11' },
+  slots: { content: 'rounded-[14px]', item: 'items-center before:rounded-[8px] max-lg:min-h-11' },
   variants: {
     size: { md: { itemLeadingIcon: 'size-4' }, lg: { itemLeadingIcon: 'size-[18px]' } },
     active: { false: { itemLeadingIcon: 'text-muted group-data-highlighted:text-muted group-data-[state=open]:text-muted' } },
@@ -27,10 +27,15 @@ export default defineAppConfig({
     modal: {
       // Mobile: the 44px close button would sit lower than the title; centre it on the 64px header row.
       slots: { close: 'max-lg:top-2.5 max-lg:end-3' },
-      variants: { overlay: { true: { overlay: backdrop } } },
+      // Radius lives on the fullscreen=false variant in the theme, so it is overridden there.
+      variants: { overlay: { true: { overlay: backdrop } }, fullscreen: { false: { content: 'rounded-[14px]' } } },
     },
     slideover: { slots: { overlay: backdrop } },
-    drawer: { slots: { overlay: backdrop } },
+    // Radius scale: cards and floating surfaces 14px, controls 10px, nested rows 8px.
+    drawer: { slots: { overlay: backdrop } }, // 14px top corners: see main.css (theme sets them in a compound variant)
+    // Mobile: the close button grows to a 44px target; centre the row and give that growth back as negative margin.
+    toast: { slots: { root: 'rounded-[14px] max-lg:items-center max-lg:py-3', close: 'max-lg:-my-2 max-lg:-me-2' } },
+    popover: { slots: { content: 'rounded-[14px]' } },
     colors: {
       primary: 'flame',
       neutral: 'stone',
@@ -87,8 +92,8 @@ export default defineAppConfig({
     // Fields share the button's 10px corners (theme default rounded-md ≈ 15px reads as a pill next to buttons).
     input: { slots: { base: 'rounded-[10px] max-lg:min-h-11' }, defaultVariants: { size: 'md' } },
     // Option rows: icon + label vertically centred; highlight 8px corners, not the theme's pill (--ui-radius makes rounded-md ~15px on 30px rows).
-    select: { slots: { base: 'rounded-[10px] max-lg:min-h-11', item: 'items-center before:rounded-[8px] max-lg:min-h-11' }, defaultVariants: { size: 'md' } },
-    selectMenu: { slots: { base: 'rounded-[10px] max-lg:min-h-11', item: 'items-center before:rounded-[8px] max-lg:min-h-11' }, defaultVariants: { size: 'md' } },
+    select: { slots: { content: 'rounded-[14px]', base: 'rounded-[10px] max-lg:min-h-11', item: 'items-center before:rounded-[8px] max-lg:min-h-11' }, defaultVariants: { size: 'md' } },
+    selectMenu: { slots: { content: 'rounded-[14px]', base: 'rounded-[10px] max-lg:min-h-11', item: 'items-center before:rounded-[8px] max-lg:min-h-11' }, defaultVariants: { size: 'md' } },
     inputMenu: { slots: { base: 'rounded-[10px]', item: 'items-center before:rounded-[8px]' } },
     dropdownMenu: menuTheme,
     contextMenu: menuTheme,

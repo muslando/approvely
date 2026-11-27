@@ -23,7 +23,7 @@ const lateCount = computed(() => (data.value?.awaiting ?? []).filter(c => c.is_o
 
       <div v-if="data" class="flex flex-col gap-8" :class="['transition-opacity duration-200', dimmed && 'opacity-60']">
         <!-- What needs me: one sentence, one button -->
-        <section class="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-[16px] px-5 py-5 ring-1 sm:px-6" :class="waiting ? 'bg-flame-50 ring-[#fde0cc]' : 'bg-white ring-line'">
+        <section class="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-[14px] px-5 py-5 ring-1 sm:px-6" :class="waiting ? 'bg-flame-50 ring-[#fde0cc]' : 'bg-white ring-line'">
           <div class="min-w-0 flex-1">
             <p class="text-[20px] leading-tight font-semibold text-ink">
               <template v-if="waiting">{{ waiting }} içerik onayını bekliyor</template>

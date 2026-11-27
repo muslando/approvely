@@ -16,7 +16,7 @@ const timeFmt = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', 
 <template>
   <UDashboardPanel id="activity">
     <template #body>
-      <BasePageHeader class="w-full max-w-3xl" title="Hareketler" subtitle="Onay akışındaki tüm adımlar, en yenisi üstte.">
+      <BasePageHeader class="w-full max-w-3xl" title="Hareketler" subtitle="Onay akışındaki tüm adımlar">
         <template v-if="isAm" #actions>
           <BaseSegmented
             v-model="actor"

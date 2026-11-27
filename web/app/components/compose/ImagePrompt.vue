@@ -32,7 +32,7 @@ async function generate() {
 </script>
 
 <template>
-  <section class="space-y-3 rounded-[12px] border border-line p-3">
+  <section class="space-y-3 rounded-[14px] border border-line p-3">
     <UButton type="button" variant="outline" icon="i-hugeicons-ai-magic" :loading="loading" :disabled="!brief.trim() && !body.trim()" @click="generate">
       {{ prompt ? 'Görsel promptunu yenile' : 'Görsel promptu oluştur' }}
     </UButton>

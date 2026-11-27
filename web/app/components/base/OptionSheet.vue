@@ -16,7 +16,7 @@ watch(mobile, m => { if (!m) open.value = false })
           <li v-for="o in g" :key="o.label">
             <button
               type="button"
-              class="flex min-h-[52px] w-full items-center gap-3 rounded-[12px] px-3 text-left text-[15px] transition-colors active:bg-side"
+              class="flex min-h-[52px] w-full items-center gap-3 rounded-[10px] px-3 text-left text-[15px] transition-colors active:bg-side"
               :class="o.checked ? 'font-semibold text-ink' : 'text-ink-2'"
               @click="o.onSelect(); open = false"
             >

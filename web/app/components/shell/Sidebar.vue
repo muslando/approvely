@@ -95,7 +95,7 @@ const tip = (text: string) => ({ text, content: { side: 'right' as const, sideOf
       <!-- Opens the same ⌘K palette as the shortcut (layouts/default.vue) -->
       <button
         type="button"
-        class="flex h-9 w-full items-center gap-2.5 rounded-[9px] bg-white/60 text-sm text-muted shadow-[0_0_0_1px_var(--color-line)] transition-colors duration-150 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
+        class="flex h-9 w-full items-center gap-2.5 rounded-[10px] bg-white/60 text-sm text-muted shadow-[0_0_0_1px_var(--color-line)] transition-colors duration-150 hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
         :class="collapsed ? 'justify-center px-0' : 'px-2.5'"
         aria-label="Ara"
         aria-keyshortcuts="Meta+K"
@@ -116,7 +116,7 @@ const tip = (text: string) => ({ text, content: { side: 'right' as const, sideOf
             <UTooltip v-bind="tip(i.count ? `${i.label} · ${i.count}` : i.label)">
               <NuxtLink
                 :to="i.to"
-                class="relative flex items-center gap-2.5 rounded-[9px] py-2 text-sm transition-colors duration-150"
+                class="relative flex items-center gap-2.5 rounded-[10px] py-2 text-sm transition-colors duration-150"
                 :class="[
                   collapsed ? 'h-9 justify-center px-0' : 'px-2.5',
                   active(i) ? 'bg-white font-semibold text-ink shadow-[0_0_0_1px_var(--color-line-2),0_1px_2px_rgb(0_0_0/0.04)]' : 'text-stone-700 hover:bg-white/60',
@@ -154,7 +154,7 @@ const tip = (text: string) => ({ text, content: { side: 'right' as const, sideOf
             <UTooltip v-bind="tip(`${c.name} · ${c.count}`)">
               <NuxtLink
                 :to="{ path: '/contents', query: { customer_id: c.id } }"
-                class="flex items-center gap-2.5 rounded-[9px] py-2 text-sm transition-colors duration-150"
+                class="flex items-center gap-2.5 rounded-[10px] py-2 text-sm transition-colors duration-150"
                 :class="[
                   collapsed ? 'h-9 justify-center px-0' : 'px-2.5',
                   customerActive(c.id) ? 'bg-white font-semibold text-ink shadow-[0_0_0_1px_var(--color-line-2)]' : 'text-stone-700 hover:bg-white/60',

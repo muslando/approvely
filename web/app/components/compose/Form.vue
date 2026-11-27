@@ -131,7 +131,7 @@ async function save(andSubmit: boolean) {
         <UTextarea v-model="state.brief" :rows="3" autoresize class="w-full" placeholder="Ne anlatılmalı? Tarih, fiyat, vurgulanacaklar…" />
       </UFormField>
 
-      <div class="flex flex-wrap items-center gap-3 rounded-[12px] border border-[#fde0cc] bg-flame-50 px-3.5 py-3 text-[13px] text-[#7c2d0a] max-lg:px-4 max-lg:py-4 max-lg:text-[14px]">
+      <div class="flex flex-wrap items-center gap-3 rounded-[14px] border border-[#fde0cc] bg-flame-50 px-3.5 py-3 text-[13px] text-[#7c2d0a] max-lg:px-4 max-lg:py-4 max-lg:text-[14px]">
         <UIcon name="i-hugeicons-ai-magic" class="size-4 text-flame-500" />
         <span>Brief'ten taslak metin üret · ton</span>
         <USelect v-model="state.tone" :items="TONES" size="sm" class="h-8 w-32 max-lg:h-11 max-lg:flex-1" aria-label="Ton" />

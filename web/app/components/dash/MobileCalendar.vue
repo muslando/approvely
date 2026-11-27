@@ -14,7 +14,7 @@ const items = computed(() => props.byDay.get(selected.value) ?? [])
 
 <template>
   <div>
-    <div class="rounded-[16px] bg-white p-2 ring-1 ring-line">
+    <div class="rounded-[14px] bg-white p-2 ring-1 ring-line">
       <div class="grid grid-cols-7 pb-1">
         <span v-for="d in initials" :key="d" class="py-1.5 text-center text-[12px] font-medium text-faint">{{ d }}</span>
       </div>
@@ -23,7 +23,7 @@ const items = computed(() => props.byDay.get(selected.value) ?? [])
           v-for="c in cells"
           :key="c.date"
           type="button"
-          class="mx-auto flex h-12 w-11 flex-col items-center justify-center gap-1 rounded-[12px] transition-colors"
+          class="mx-auto flex h-12 w-11 flex-col items-center justify-center gap-1 rounded-[10px] transition-colors"
           :class="[
             c.date === selected ? 'bg-ink text-white' : c.isToday ? 'bg-flame-50 text-flame-600' : 'active:bg-side',
             !c.inMonth && c.date !== selected && 'text-st-draft',

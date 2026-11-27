@@ -130,7 +130,7 @@ body {
 }
 
 @utility compose-choice {
-  @apply inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-[9px] px-2.5 py-0 text-[13px] leading-none font-medium transition-[box-shadow,background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ink max-lg:h-11 max-lg:rounded-[12px] max-lg:px-3.5 max-lg:text-[14px];
+  @apply inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-[9px] px-2.5 py-0 text-[13px] leading-none font-medium transition-[box-shadow,background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ink max-lg:h-11 max-lg:rounded-[10px] max-lg:px-3.5 max-lg:text-[14px];
 }
 
 /* Mobile shell: no grey tap flash (rows use their own :active background), no rubber-band on the page itself. */
@@ -179,4 +179,10 @@ body {
     width: 20px;
     height: 20px;
   }
+}
+
+/* Bottom sheets share the card radius (Nuxt UI sets rounded-t-lg in a compound variant config can't reach). */
+[data-vaul-drawer-direction='bottom'][data-slot='content'] {
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
 }

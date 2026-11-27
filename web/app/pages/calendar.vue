@@ -103,7 +103,7 @@ defineShortcuts({ arrowleft: () => go(-1), arrowright: () => go(1) })
               <li v-for="item in (byDay.get(c.date) ?? []).slice(0, LIMIT)" :key="item.id">
                 <NuxtLink
                   :to="`/contents/${item.id}`"
-                  class="flex items-center gap-1.5 rounded-[7px] bg-thead px-[7px] py-1 text-ink hover:ring-1 hover:ring-line"
+                  class="flex items-center gap-1.5 rounded-[8px] bg-thead px-[7px] py-1 text-ink hover:ring-1 hover:ring-line"
                   :title="`${item.title} · ${item.customer?.name ?? ''} · ${STATUS_META[item.status].label}`"
                 >
                   <span class="size-[7px] shrink-0 rounded-full" :style="{ background: STATUS_META[item.status].hex }" />

@@ -19,7 +19,7 @@ function pick(id: number) {
 </script>
 
 <template>
-  <nav :aria-label="title" class="border-b border-line-2 bg-[#f8f8f8] lg:h-full lg:overflow-y-auto lg:[scrollbar-gutter:stable] lg:border-r lg:border-b-0">
+  <nav :aria-label="title" class="border-b border-[#e5e5e5] bg-[#f1f1f1] lg:h-full lg:overflow-y-auto lg:[scrollbar-gutter:stable] lg:border-r lg:border-b-0">
     <button
       type="button"
       class="flex w-full items-center gap-2 px-4 py-3 text-left lg:hidden"

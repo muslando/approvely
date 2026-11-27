@@ -3,9 +3,26 @@ import type { ContentType } from '~/types/api'
 
 /**
  * The content in its channel's shape, so both sides see what is being approved.
- * Pure presentation, no network. Visuals are placeholders (the agency adds them).
+ * Presentation only; the one network call is the optional AI preview image (never saved).
  */
-const props = defineProps<{ type: ContentType, title: string, body: string, customer?: string, due?: string }>()
+const props = defineProps<{ type: ContentType, title: string, body: string, customer?: string, due?: string, ai?: boolean }>()
+
+// AI image: preview only, never saved. A new channel needs a new image, so it resets on type change.
+const { request } = useApi()
+const image = ref<string | null>(null)
+const generating = ref(false)
+const canGenerate = computed(() => !!props.title.trim() || !!props.body.trim())
+watch(() => props.type, () => { image.value = null })
+
+async function generateImage() {
+  generating.value = true
+  try {
+    const result = await request<{ image: string }>('/api/ai/image', { method: 'POST', body: { type: props.type, title: props.title, body: props.body } })
+    image.value = result.image
+  }
+  catch { /* useApi displays the request error */ }
+  finally { generating.value = false }
+}
 
 const TR: Record<string, string> = { ğ: 'g', ü: 'u', ş: 's', ı: 'i', ö: 'o', ç: 'c' }
 const handle = computed(() => (props.customer ?? 'musteri').toLocaleLowerCase('tr').replace(/[ğüşıöç]/g, c => TR[c]!).replace(/[^a-z0-9]+/g, '') || 'musteri')
@@ -25,7 +42,6 @@ const words = computed(() => (text.value ? text.value.split(/\s+/).length : 0))
 
 const POST = new Set<ContentType>(['facebook', 'linkedin', 'x'])
 const frame = 'overflow-hidden rounded-[10px] bg-white shadow-[0_0_0_1px_#ECEBE9]'
-const placeholder = 'relative grid place-items-center bg-[repeating-linear-gradient(135deg,#F4F4F3_0_14px,#EEEEEC_14px_15px)] text-center text-stone-600'
 
 // Engagement rows: real icons, not emoji.
 const ACTIONS: Record<string, { icon: string, label: string }[]> = {
@@ -50,9 +66,7 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
         <div class="min-w-0 leading-tight"><b class="block truncate text-[13px] font-semibold text-ink">{{ handle }}</b><small class="text-[11px] text-muted">Sponsorlu</small></div>
         <UIcon name="i-hugeicons-more-horizontal" class="ml-auto size-5 text-muted" />
       </div>
-      <div class="aspect-square" :class="placeholder">
-        <div><UIcon name="i-hugeicons-image-01" class="size-7 text-faint" /><b class="mt-1 block px-8 text-sm font-semibold text-balance">{{ title || 'Görsel' }}</b><small class="text-[11px] text-faint">Görsel ajans tarafından eklenecek</small></div>
-      </div>
+      <ApprovalPreviewImage class="aspect-square" :src="image" :loading="generating" :ai="ai" :disabled="!canGenerate" :label="title || 'Görsel'" hint="Görsel ajans tarafından eklenecek" @generate="generateImage" />
       <div class="flex items-center gap-3.5 px-3 pt-2.5 text-ink">
         <UIcon name="i-hugeicons-favourite" class="size-[22px]" /><UIcon name="i-hugeicons-bubble-chat" class="size-[22px]" /><UIcon name="i-hugeicons-sent" class="size-[22px]" /><UIcon name="i-hugeicons-bookmark-02" class="ml-auto size-[22px]" />
       </div>
@@ -76,9 +90,7 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
         <span v-if="empty" class="text-faint">Gönderi metni burada görünecek…</span>
         <template v-else><template v-for="(x, i) in tokens" :key="i"><span v-if="x.tag" :class="type === 'linkedin' ? 'font-medium text-[#0a66c2]' : 'text-sky-700'">{{ x.t }}</span><template v-else>{{ x.t }}</template></template></template>
       </p>
-      <div class="mt-3 aspect-[1.91/1]" :class="[placeholder, type === 'x' && 'mx-4 rounded-[10px] ring-1 ring-line-2']">
-        <div><UIcon name="i-hugeicons-image-01" class="size-6 text-faint" /><b class="mt-1 block px-8 text-[13px] font-semibold text-balance">{{ title || 'Görsel' }}</b></div>
-      </div>
+      <ApprovalPreviewImage class="mt-3 aspect-[1.91/1]" :class="type === 'x' && 'mx-4 rounded-[10px] ring-1 ring-line-2'" :src="image" :loading="generating" :ai="ai" :disabled="!canGenerate" :label="title || 'Görsel'" @generate="generateImage" />
       <div class="flex items-center justify-between px-4 py-2.5 text-xs font-medium text-muted" :class="type !== 'x' && 'border-t border-line-2'">
         <span v-for="a in actions" :key="a.icon" class="inline-flex items-center gap-1.5"><UIcon :name="a.icon" class="size-4" />{{ a.label }}</span>
       </div>
@@ -147,12 +159,31 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
 
     <!-- Banner -->
     <div v-else-if="type === 'banner'" class="w-full max-w-[560px] space-y-2.5">
-      <div class="relative flex aspect-[1200/628] flex-col justify-end overflow-hidden rounded-[10px] bg-ink p-7 text-white">
-        <div class="absolute -top-20 -right-16 size-48 rounded-full bg-flame-500/90" />
-        <p class="relative text-xs font-medium tracking-[0.1em] text-white/60 uppercase">{{ name }}</p>
-        <p class="relative mt-1 max-w-[80%] text-[24px] leading-tight font-semibold tracking-[-0.02em] text-balance">{{ title || 'Banner başlığı' }}</p>
-        <p class="relative mt-2 line-clamp-2 max-w-[75%] text-[13px] text-white/75">{{ text || 'Kısa destek metni' }}</p>
-        <span class="relative mt-4 inline-flex h-8 w-fit items-center rounded-lg bg-white px-3 text-[13px] font-medium text-ink">Hemen incele</span>
+      <div class="relative flex aspect-[1200/628] overflow-hidden rounded-[10px] bg-linear-to-br from-flame-50 via-flame-50 to-flame-100 shadow-[0_0_0_1px_var(--color-flame-100)]">
+        <template v-if="!image">
+          <div class="absolute -right-8 -bottom-40 aspect-square w-[62%] rounded-full bg-linear-to-tl from-flame-200/70 to-flame-100/0" />
+          <div class="absolute -right-20 -bottom-24 aspect-square w-[52%] rounded-full bg-linear-to-br from-flame-400 to-flame-600 shadow-[inset_0_1px_0_rgb(255_255_255/0.25)]" />
+        </template>
+        <div class="relative flex max-w-[58%] min-w-0 flex-col justify-center px-7" :class="image && 'basis-[55%]'">
+          <p class="truncate text-xs font-medium text-flame-700">{{ name }}</p>
+          <p class="mt-1.5 line-clamp-3 text-[22px] leading-[1.15] font-semibold tracking-[-0.02em] text-balance text-ink">{{ title || 'Banner başlığı' }}</p>
+          <p class="mt-2 line-clamp-2 text-[13px] leading-snug text-pretty text-stone-600">{{ text || 'Kısa destek metni' }}</p>
+          <span class="mt-4 inline-flex h-8 w-fit items-center rounded-md bg-ink px-3 text-[13px] font-medium text-white">Hemen incele</span>
+        </div>
+        <ApprovalPreviewImage v-if="image" class="flex-1" :src="image" :loading="generating" :ai="ai" :label="title || 'Görsel'" @generate="generateImage" />
+        <UButton
+          v-else-if="ai"
+          size="xs"
+          color="neutral"
+          variant="outline"
+          icon="i-hugeicons-ai-magic"
+          :loading="generating"
+          :disabled="!canGenerate"
+          class="absolute right-3 bottom-3 bg-white"
+          @click="generateImage"
+        >
+          Görsel oluştur
+        </UButton>
       </div>
       <p class="text-center text-xs text-muted">1200 × 628 · web ve sosyal medya</p>
     </div>

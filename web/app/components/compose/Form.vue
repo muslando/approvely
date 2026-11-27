@@ -163,7 +163,7 @@ async function save(andSubmit: boolean) {
     </div>
 
     <BaseCard class="xl:sticky xl:top-0" title="Önizleme" :meta="channel(state.type).label">
-      <ApprovalPreview :type="state.type" :title="state.title" :body="state.body" :customer="customerName" :due="state.due_date" />
+      <ApprovalPreview :type="state.type" :title="state.title" :body="state.body" :customer="customerName" :due="state.due_date" ai />
     </BaseCard>
   </form>
 </template>

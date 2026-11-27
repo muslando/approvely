@@ -298,6 +298,7 @@ async function remove() {
             :body="editing ? body : (content.body ?? '')"
             :customer="content.customer?.name"
             :due="content.due_date"
+            :ai="isAm"
           />
           <div v-else-if="editing" class="space-y-3">
             <div v-if="content.status === 'draft'" class="flex items-end gap-2">

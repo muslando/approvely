@@ -5,6 +5,8 @@ definePageMeta({ layout: false, sanctum: { guestOnly: true } })
 useHead({ title: 'Giriş · Approvely', htmlAttrs: { class: '[scrollbar-gutter:stable]' } })
 
 const { login } = useSanctumAuth()
+const sanctumUser = useSanctumUser()
+const nuxtApp = useNuxtApp()
 
 // Demo account shortcuts exist only in development; `import.meta.dev` is false in
 // production builds, so the credentials are tree-shaken out of the live bundle.
@@ -55,7 +57,18 @@ onMounted(async () => {
 async function submit() {
   loading.value = true
   try {
-    await login({ ...form })
+    // The login response is the same user object /api/me returns: store it instead of
+    // asking for it again (saves one round trip before the redirect). A hook, not a
+    // per-request onResponse, so the module's own response interceptors still run.
+    const stopListening = nuxtApp.hook('sanctum:response', (_app, context) => {
+      if (context.response?.ok && String(context.request).endsWith('/api/login')) sanctumUser.value = context.response._data
+    })
+    try {
+      await login({ ...form }, false)
+    }
+    finally {
+      stopListening()
+    }
   }
   catch (e) {
     toast.add({ title: apiErrorMessage(e, 'Giriş yapılamadı.'), color: 'error', icon: 'i-hugeicons-alert-circle' })

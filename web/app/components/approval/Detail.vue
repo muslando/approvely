@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FetchError } from 'ofetch'
-import type { ContentDetail, InfoDraft, NamedRef, Status } from '~/types/api'
+import type { ContentDetail, InfoDraft, Status } from '~/types/api'
 import type { AnchoredNote } from '~/utils/revisionNote'
 
 /**
@@ -16,10 +16,7 @@ const toast = useToast()
 const nav = useNavCounts()
 const isAm = computed(() => props.mode === 'am')
 
-const { data: content, error, refresh, status: loadStatus } = await useAsyncData(
-  () => `approval-${props.id}`,
-  () => request<ContentDetail>(`/api/contents/${props.id}`),
-)
+const { data: content, error, refresh, status: loadStatus } = await useContentDetail(() => props.id)
 const dimmed = useSlowPending(loadStatus)
 // Assignee options: the session-wide list, loaded without blocking the page.
 const { items: managers, load: loadManagers } = useAccountManagers()

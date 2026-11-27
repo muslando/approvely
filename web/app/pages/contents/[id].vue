@@ -2,7 +2,8 @@
 /** Content detail with the queue on the left (AM: my turn + with client; client: awaiting me). */
 const route = useRoute()
 const id = computed(() => Number(route.params.id))
-const { groups, refresh, isAm } = await useApprovalQueue()
+// The id is known: load the detail alongside the queue rather than after it.
+const [{ groups, refresh, isAm }] = await Promise.all([useApprovalQueue(), useContentDetail(id)])
 useHead({ title: 'İçerik · Approvely' })
 </script>
 

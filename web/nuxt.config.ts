@@ -22,9 +22,6 @@ export default defineNuxtConfig({
         // Add to Home Screen: standalone app, no browser chrome.
         { rel: 'manifest', href: '/manifest.webmanifest' },
         { rel: 'apple-touch-icon', href: '/icon-180.png' },
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap' },
       ],
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
@@ -38,6 +35,13 @@ export default defineNuxtConfig({
   },
 
   colorMode: { preference: 'light' },
+
+  // Onest is self-hosted by @nuxt/fonts (bundled with Nuxt UI): no render-blocking
+  // Google Fonts stylesheet on first load. It defaults to weight 400 only, so list
+  // every weight the UI uses.
+  fonts: {
+    families: [{ name: 'Onest', provider: 'google', weights: [400, 500, 600, 700] }],
+  },
 
   // Password for the one-click demo logins, read from web/.env (same value as the
   // API's DEMO_PASSWORD). Empty in production builds so it never reaches the bundle;

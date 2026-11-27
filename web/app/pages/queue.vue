@@ -8,7 +8,11 @@ if (user.value?.role === 'client') await navigateTo('/review', { replace: true }
 
 const route = useRoute()
 const router = useRouter()
-const { groups, actionable, refresh } = await useApprovalQueue()
+// With ?id= the detail loads alongside the queue; without it, the queue picks the item.
+const [{ groups, actionable, refresh }] = await Promise.all([
+  useApprovalQueue(),
+  route.query.id ? useContentDetail(Number(route.query.id)) : null,
+])
 const activeId = computed(() => Number(route.query.id) || actionable.value[0] || null)
 const select = (id: number) => router.replace({ query: { id } })
 </script>

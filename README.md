@@ -20,12 +20,11 @@ Tarayıcı ──► Nuxt 4 (SSR) ── /backend/** proxy ──► Laravel 13 
                                                         └──► AI sağlayıcıları (metin, görsel)
 ```
 
-Tarayıcı yalnızca Nuxt ile konuşur; API'ye Nuxt sunucusu üzerinden gidilir. Böylece Sanctum oturum çerezi birinci taraf ve `HttpOnly` kalır, token tarayıcıda saklanmaz ve CORS sorunu oluşmaz. Kararlar ve gerekçeleri: [docs/NOT.md](docs/NOT.md).
+Tarayıcı yalnızca Nuxt ile konuşur; API'ye Nuxt sunucusu üzerinden gidilir. Böylece Sanctum oturum çerezi birinci taraf ve `HttpOnly` kalır, token tarayıcıda saklanmaz ve CORS sorunu oluşmaz.
 
 ```
 api/   Laravel API: app/Domain/Approval (onay akışı), app/Domain/Ai (AI katmanı), tests/
 web/   Nuxt 4 + Nuxt UI arayüzü
-docs/  Mimari kararlar, ölçeklenme ve geliştirme notu
 ```
 
 ## Lokal kurulum

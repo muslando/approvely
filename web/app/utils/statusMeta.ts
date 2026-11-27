@@ -11,8 +11,6 @@ export const STATUS_META: Record<Status, { label: string, hex: string }> = {
 
 export const STATUS_ORDER: Status[] = ['draft', 'in_review', 'revision_requested', 'approved', 'published']
 
-export const OVERDUE = { text: '#D23F2C', bg: '#FEF5F4' }
-
 /** Workflow buttons. Secondary (outline) actions render left of the single solid one. */
 export const ACTION_LABELS: Record<string, { label: string, icon: string, variant: 'solid' | 'outline', order: number }> = {
   request_revision: { label: 'Revizyon iste', icon: 'i-hugeicons-arrow-turn-backward', variant: 'outline', order: 0 },

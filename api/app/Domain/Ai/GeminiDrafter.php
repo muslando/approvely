@@ -69,7 +69,7 @@ final class GeminiDrafter implements ContentDrafter
                     ])
                     ->throw();
             } catch (ConnectionException|RequestException $e) {
-                Log::warning('Gemini request failed', ['model' => $model, 'error' => $e->getMessage()]);
+                Log::warning('Gemini request failed', ['model' => $model, ...ProviderFailure::context($e)]);
                 $last = $e;
 
                 if ($e instanceof RequestException && $e->response->clientError() && $e->response->status() !== 429) {

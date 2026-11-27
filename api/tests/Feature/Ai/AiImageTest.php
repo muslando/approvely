@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 function useCloudflare(?string $token = 'cf-token'): void
 {
@@ -79,6 +80,20 @@ it('sends the default FLUX.2 model a multipart request', function () {
         ->assertOk();
 
     Http::assertSent(fn (Request $r) => $r->isMultipart() && str_contains($r->url(), 'flux-2-klein-4b'));
+});
+
+it('logs only the status of a failed provider call, never its response body', function () {
+    useCloudflare();
+    Http::fake(['api.cloudflare.com/*' => Http::response(['errors' => [['message' => 'leaked prompt text']]], 500)]);
+    Log::spy();
+
+    $this->actingAs(User::factory()->accountManager()->create())
+        ->postJson('/api/ai/image', ['type' => 'banner', 'prompt' => 'Winter scene.'])
+        ->assertStatus(503);
+
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context) => $message === 'Cloudflare image request failed'
+        && $context['status'] === 500 && $context['error'] === 'http_error'
+        && ! str_contains(json_encode($context), 'leaked prompt text'));
 });
 
 it('maps cloudflare failures to ai_unavailable', function (Closure $fake) {

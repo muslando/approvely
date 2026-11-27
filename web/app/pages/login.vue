@@ -15,17 +15,12 @@ const DEMO = import.meta.dev && __DEMO_PASSWORD__
     }
   : null
 
-const route = useRoute()
-const router = useRouter()
-
-// `/login?email=…&password=…` prefills the form, so a demo link can be shared.
-const queryValue = (v: unknown) => (typeof v === 'string' ? v : '')
-const form = reactive({ email: queryValue(route.query.email), password: queryValue(route.query.password) })
+// Credentials never travel in the URL: they would stay in browser history and access logs.
+const form = reactive({ email: '', password: '' })
 
 function prefill(credentials: { email: string, password: string }) {
   form.email = credentials.email
   form.password = credentials.password
-  router.replace({ query: { ...route.query, ...credentials } })
 }
 const showPassword = ref(false)
 const loading = ref(false)

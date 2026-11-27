@@ -5,6 +5,13 @@ docs/
 CLAUDE.md
 AGENTS.md
 .claude/
+.agents/
+.codex/
+.cursor/
+.factory/
+.mcp.json
+boost.json
+opencode.json
 
 # Env
 .env

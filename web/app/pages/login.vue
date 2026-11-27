@@ -8,7 +8,7 @@ const { login } = useSanctumAuth()
 
 // Demo account shortcuts exist only in development; `import.meta.dev` is false in
 // production builds, so the credentials are tree-shaken out of the live bundle.
-const DEMO = import.meta.dev
+const DEMO = import.meta.dev && __DEMO_PASSWORD__
   ? {
       am: { email: 'elif@ajans.test', password: __DEMO_PASSWORD__, label: 'Hesap yöneticisi', hint: 'Elif Aksoy · Ajans' },
       client: { email: 'ayse@deltaotel.test', password: __DEMO_PASSWORD__, label: 'Onay yetkilisi', hint: 'Ayşe Kaya · Delta Otel' },

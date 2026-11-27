@@ -38,15 +38,17 @@ docker compose up -d db                 # PostgreSQL 17 → localhost:54329
 cd api
 composer install
 cp .env.example .env && php artisan key:generate
+# .env içinde DEMO_PASSWORD'e bir parola yazın (varsayılan yok)
 php artisan migrate --seed              # demo hesaplar ve içerikler
 php artisan serve --port=8000
 
 cd ../web
+cp .env.example .env                    # aynı DEMO_PASSWORD
 npm install
 npm run dev                             # http://localhost:3000
 ```
 
-Lokal giriş ekranında her rol için tek tıkla giriş düğmeleri bulunur. Demo verisini sıfırlamak için: `php artisan demo:reset`.
+`DEMO_PASSWORD` tanımlıysa lokal giriş ekranında her rol için tek tıkla giriş düğmeleri çıkar. Demo verisini sıfırlamak için: `php artisan demo:reset`.
 
 AI varsayılan olarak sahte sürücüyle çalışır, anahtar gerekmez. Gerçek çağrılar için `api/.env` içinde:
 
@@ -59,7 +61,7 @@ AI varsayılan olarak sahte sürücüyle çalışır, anahtar gerekmez. Gerçek 
 ## Testler
 
 ```bash
-cd api && ./vendor/bin/pest             # 177 test, PostgreSQL üzerinde
+cd api && ./vendor/bin/pest             # 179 test, PostgreSQL üzerinde
 cd web && npm test                      # Vitest
 ```
 

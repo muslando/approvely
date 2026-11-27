@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
- * Demo accounts (password: test-only-demo-password) and realistic contents in every status.
+ * Demo accounts (password: DEMO_PASSWORD) and realistic contents in every status.
  * History is produced through TransitionService so it is always consistent.
  */
 class DemoSeeder extends Seeder
@@ -51,21 +51,19 @@ class DemoSeeder extends Seeder
 
     public function __construct(private readonly TransitionService $transitions) {}
 
+    /** The demo account password; null (seed and sync do nothing) until DEMO_PASSWORD is set. There is no default. */
     public static function password(): ?string
     {
         $password = config('demo.password');
 
-        if (app()->environment('local', 'testing')) {
-            return $password ?: 'test-only-demo-password';
-        }
-
-        return is_string($password) && trim($password) !== '' && $password !== 'test-only-demo-password'
-            ? $password : null;
+        return is_string($password) && trim($password) !== '' ? $password : null;
     }
 
     public function run(): void
     {
         if (self::password() === null) {
+            $this->command?->warn('DEMO_PASSWORD is not set, demo data skipped.');
+
             return;
         }
 

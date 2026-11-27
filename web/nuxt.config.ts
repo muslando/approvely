@@ -40,11 +40,12 @@ export default defineNuxtConfig({
   colorMode: { preference: 'light' },
 
   // Password for the one-click demo logins, read from web/.env (same value as the
-  // API's DEMO_PASSWORD). Empty in production builds so it never reaches the bundle.
+  // API's DEMO_PASSWORD). Empty in production builds so it never reaches the bundle;
+  // without it the one-click buttons are hidden.
   vite: {
     define: {
       __DEMO_PASSWORD__: JSON.stringify(
-        process.env.NODE_ENV === 'production' ? '' : (process.env.DEMO_PASSWORD || 'test-only-demo-password'),
+        process.env.NODE_ENV === 'production' ? '' : (process.env.DEMO_PASSWORD ?? ''),
       ),
     },
   },

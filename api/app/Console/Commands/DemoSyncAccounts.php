@@ -16,18 +16,14 @@ class DemoSyncAccounts extends Command
     public function handle(): int
     {
         $password = DemoSeeder::password();
+        if ($password === null) {
+            $this->warn('DEMO_PASSWORD is not set, demo accounts left unchanged.');
+
+            return self::SUCCESS;
+        }
 
         $users = User::query()->whereIn('email', array_keys(DemoSeeder::ACCOUNTS))->get();
         foreach ($users as $user) {
-            if ($password === null) {
-                if (Hash::check('test-only-demo-password', $user->password)) {
-                    $user->password = bin2hex(random_bytes(32));
-                    $user->save();
-                }
-
-                continue;
-            }
-
             $user->name = DemoSeeder::ACCOUNTS[$user->email];
             $user->avatar_url = DemoSeeder::AVATARS[$user->email];
             if (! Hash::check($password, $user->password)) {

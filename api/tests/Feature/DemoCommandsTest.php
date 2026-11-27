@@ -57,15 +57,15 @@ it('syncs demo account names to the seeder definitions', function () {
         ->and($elif->avatar_url)->toBe(DemoSeeder::AVATARS['elif@ajans.test']);
 });
 
-it('avoids public demo credentials in production and retires existing default passwords', function (?string $configured) {
-    app()->detectEnvironment(fn () => 'production');
+it('creates and changes no demo accounts without DEMO_PASSWORD', function (string $environment, ?string $configured) {
+    app()->detectEnvironment(fn () => $environment);
     config(['demo.password' => $configured]);
+
     $this->artisan('demo:seed-if-empty')->assertSuccessful();
     expect(User::count())->toBe(0);
 
-    $legacy = User::factory()->create(['email' => 'elif@ajans.test', 'password' => 'test-only-demo-password']);
-    $custom = User::factory()->create(['email' => 'can@ajans.test', 'password' => 'custom-demo-42']);
+    $existing = User::factory()->create(['email' => 'elif@ajans.test', 'name' => 'Eski Ad']);
     $this->artisan('demo:sync-accounts')->assertSuccessful();
-    expect(Hash::check('test-only-demo-password', $legacy->fresh()->password))->toBeFalse()
-        ->and($custom->fresh()->password)->toBe($custom->password);
-})->with([null, 'test-only-demo-password']);
+    expect($existing->fresh()->password)->toBe($existing->password)
+        ->and($existing->fresh()->name)->toBe('Eski Ad');
+})->with(['local', 'production'])->with([null, '  ']);

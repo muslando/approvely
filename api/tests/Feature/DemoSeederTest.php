@@ -23,7 +23,7 @@ it('creates the demo accounts, customers and every status', function () {
     foreach (['elif@ajans.test', 'can@ajans.test', 'ayse@deltaotel.test', 'burak@akdenizgida.test', 'selin@egetekstil.test'] as $email) {
         $user = User::where('email', $email)->first();
         expect($user)->not->toBeNull()
-            ->and(Hash::check('test-only-demo-password', $user->password))->toBeTrue()
+            ->and(Hash::check(config('demo.password'), $user->password))->toBeTrue()
             ->and($user->avatar_url)->toStartWith('https://');
     }
 

@@ -10,9 +10,9 @@ beforeEach(function () {
 
 it('logs in with a session and returns me', function () {
     $customer = Customer::factory()->create(['name' => 'Delta Otel']);
-    $user = User::factory()->client($customer)->create(['email' => 'ayse@deltaotel.test', 'password' => 'test-only-demo-password']);
+    $user = User::factory()->client($customer)->create(['email' => 'ayse@deltaotel.test', 'password' => 'Dogru-Sifre-1']);
 
-    $this->postJson('/api/login', ['email' => 'ayse@deltaotel.test', 'password' => 'test-only-demo-password'])
+    $this->postJson('/api/login', ['email' => 'ayse@deltaotel.test', 'password' => 'Dogru-Sifre-1'])
         ->assertOk()
         ->assertJsonPath('id', $user->id)
         ->assertJsonPath('role', 'client')
@@ -23,7 +23,7 @@ it('logs in with a session and returns me', function () {
 });
 
 it('rejects bad credentials with 422', function () {
-    User::factory()->create(['email' => 'elif@ajans.test', 'password' => 'test-only-demo-password']);
+    User::factory()->create(['email' => 'elif@ajans.test', 'password' => 'Dogru-Sifre-1']);
 
     $this->postJson('/api/login', ['email' => 'elif@ajans.test', 'password' => 'wrong'])
         ->assertStatus(422)
@@ -33,13 +33,13 @@ it('rejects bad credentials with 422', function () {
 });
 
 it('throttles login after 5 failed attempts', function () {
-    User::factory()->create(['email' => 'elif@ajans.test', 'password' => 'test-only-demo-password']);
+    User::factory()->create(['email' => 'elif@ajans.test', 'password' => 'Dogru-Sifre-1']);
 
     foreach (range(1, 5) as $_) {
         $this->postJson('/api/login', ['email' => 'elif@ajans.test', 'password' => 'wrong'])->assertStatus(422);
     }
 
-    $this->postJson('/api/login', ['email' => 'elif@ajans.test', 'password' => 'test-only-demo-password'])->assertStatus(429);
+    $this->postJson('/api/login', ['email' => 'elif@ajans.test', 'password' => 'Dogru-Sifre-1'])->assertStatus(429);
 });
 
 it('returns 401 for guests on /api/me', function () {
@@ -47,8 +47,8 @@ it('returns 401 for guests on /api/me', function () {
 });
 
 it('logs out', function () {
-    $user = User::factory()->create(['password' => 'test-only-demo-password']);
-    $this->postJson('/api/login', ['email' => $user->email, 'password' => 'test-only-demo-password'])->assertOk();
+    $user = User::factory()->create(['password' => 'Dogru-Sifre-1']);
+    $this->postJson('/api/login', ['email' => $user->email, 'password' => 'Dogru-Sifre-1'])->assertOk();
 
     $this->postJson('/api/logout')->assertNoContent();
 

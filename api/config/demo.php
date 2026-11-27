@@ -1,7 +1,7 @@
 <?php
 
 return [
-    // Password of the seeded demo accounts. Production sets DEMO_PASSWORD so the
-    // live password is not the one in this public repository.
+    // Password of the seeded demo accounts. No default: without DEMO_PASSWORD no
+    // demo account is created, so no password ever lives in this repository.
     'password' => env('DEMO_PASSWORD'),
 ];

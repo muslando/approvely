@@ -1,42 +1,31 @@
-# Approvely — Müşteri ve İçerik Onay Platformu
+# Approvely
 
-Ajans hesap yöneticilerinin içerik hazırlayıp müşteri onayına sunduğu, müşterinin onayladığı ya da notla revizyon istediği bir MVP.
-
-**Canlı demo:** <canlı-adres>
-
-| Rol | E-posta |
-|---|---|
-| Hesap yöneticisi | `elif@ajans.test` |
-| Onay yetkilisi (Delta Otel) | `ayse@deltaotel.test` |
-
-Canlı demonun şifresi teslim e-postasında paylaşılmıştır (repodaki `test-only-demo-password` yalnızca lokal geliştirme içindir; canlıda `DEMO_PASSWORD` ortam değişkeniyle değiştirilir). Diğer hesaplar: `can@ajans.test`, `burak@akdenizgida.test`, `selin@egetekstil.test`. Lokal geliştirmede giriş ekranında tek tıkla giriş butonları vardır.
-
-> Backend ücretsiz Render planında çalışır; uzun süre istek gelmezse ilk açılış 30–50 sn sürebilir. Giriş ekranı sunucuyu otomatik uyandırır.
+Ajanslar için müşteri ve içerik onay platformu. Hesap yöneticisi içeriği hazırlar ve müşteri onayına sunar; müşteri onaylar ya da metne not bırakarak revizyon ister. Her adım geçmişe yazılır.
 
 ## Özellikler
 
-- **Onay akışı:** Taslak → Onayda → Revizyon istendi → Onaylandı → Yayında. Geçersiz geçişler sunucuda reddedilir (422), yanlış rol 403 alır.
-- **İki rol, veri izolasyonu:** müşteri yalnızca kendi firmasının içeriklerini görür, taslakları hiç görmez (başka firmanın içeriğine erişim 404).
-- **Geçmiş:** her durum değişikliği kim / ne zaman / not / o anki metnin kopyası ve versiyonuyla, yalnızca eklenebilir şekilde saklanır.
-- **Onay ekranı:** solda "senin sıran / müşteride" kuyruğu, sağda içerik. Müşteri metinde cümle seçip numaralı not bırakır, notlar tek revizyon isteği olarak gider; yeni sürümde önceki sürümle kelime farkı gösterilir.
-- **Kanallar:** Instagram, Facebook, LinkedIn, X, TikTok, YouTube, E-posta, Blog, Banner, Video senaryosu. Her içerik kendi kanalının biçiminde önizlenir (gönderi kartı, dikey/yatay video kapağı, e-posta…).
-- **Özet ekranı:** onay bekleyen / revizyon / geciken sayıları, ortalama onay süresi, taslaktan yayına onay hattı ve ilk turda onay oranı (hafta/ay/çeyrek), haftalık teslim dağılımı, müşteri bazında durum dağılımı.
-- **AI (Gemini):** brief'ten taslak metin üretme ve müşterinin revizyon notunu metne uygulama. Çıktı mevcut metinle farkı gösterilen bir öneri olarak gelir; uygulanmadan metin değişmez.
-- İçerik listesi (durum sekmeleri) ve pano görünümü, kanal/müşteri/"benim sıram" filtreleri (URL'de saklanır), ay/hafta takvimi, hareket akışı, müşteri kartları. Masaüstü ve mobil uyumlu.
+- **Onay akışı:** Taslak → Onayda → Revizyon istendi → Onaylandı → Yayında. Geçişler sunucuda tek bir kural tablosundan denetlenir; geçersiz geçiş 422, yetkisiz rol 403 alır.
+- **İki rol ve veri izolasyonu:** hesap yöneticisi tüm müşterileri yönetir; müşteri onaycısı yalnızca kendi firmasının içeriklerini görür, taslakları hiç görmez.
+- **Geçmiş:** her durum değişikliği kim, ne zaman, hangi not ve o anki metnin kopyasıyla, yalnızca eklenebilir şekilde saklanır. Yeni sürümde önceki sürümle kelime farkı gösterilir.
+- **Onay ekranı:** müşteri metinde cümle seçip numaralı not bırakır; notlar tek bir revizyon isteği olarak gider.
+- **Kanallar:** Instagram, Facebook, LinkedIn, X, TikTok, YouTube, e-posta, blog, banner ve video senaryosu; her içerik kendi kanalının biçiminde önizlenir.
+- **Özet ekranı:** onay bekleyen, revizyondaki ve geciken içerikler, ortalama onay süresi, ilk turda onay oranı ve müşteri bazında durum dağılımı.
+- **Yapay zekâ:** brief'ten taslak metin, revizyon notunu metne uygulama ve içerik görseli üretimi. Metin önerileri mevcut metinle farkı gösterilerek gelir; kullanıcı uygulamadan metin değişmez.
+- Liste ve pano görünümü, URL'de saklanan filtreler, ay/hafta takvimi, hareket akışı, medya galerisi. Masaüstü ve mobil uyumlu.
 
 ## Mimari
 
 ```
-Tarayıcı ──► Vercel: Nuxt 4 (SSR) ── /backend/** proxy ──► Render: Laravel 13 API (Docker) ──► Neon: PostgreSQL 17
-                                                               └──► Gemini API
+Tarayıcı ──► Nuxt 4 (SSR) ── /backend/** proxy ──► Laravel 13 API ──► PostgreSQL 17
+                                                        └──► AI sağlayıcıları (metin, görsel)
 ```
 
-Tarayıcı yalnızca Nuxt origin'iyle konuşur; Laravel'e Nuxt sunucusu üzerinden gidilir. Sanctum session cookie'si birinci taraf ve `HttpOnly` kalır, CORS ve token saklama sorunu olmaz. Ayrıntılar ve gerekçeler: [docs/NOT.md](docs/NOT.md).
+Tarayıcı yalnızca Nuxt ile konuşur; API'ye Nuxt sunucusu üzerinden gidilir. Böylece Sanctum oturum çerezi birinci taraf ve `HttpOnly` kalır, token tarayıcıda saklanmaz ve CORS sorunu oluşmaz. Kararlar ve gerekçeleri: [docs/NOT.md](docs/NOT.md).
 
 ```
-api/   Laravel API — app/Domain/Approval (onay akışı), app/Domain/Ai (AI katmanı), tests/
+api/   Laravel API: app/Domain/Approval (onay akışı), app/Domain/Ai (AI katmanı), tests/
 web/   Nuxt 4 + Nuxt UI arayüzü
-docs/  Teslim notu (mimari kararlar ve gerekçeler)
+docs/  Mimari kararlar, ölçeklenme ve geliştirme notu
 ```
 
 ## Lokal kurulum
@@ -44,7 +33,7 @@ docs/  Teslim notu (mimari kararlar ve gerekçeler)
 Gereksinimler: PHP 8.4, Composer, Node 22+, Docker.
 
 ```bash
-docker compose up -d db                 # PostgreSQL 17 → localhost:54329 (onay, onay_test)
+docker compose up -d db                 # PostgreSQL 17 → localhost:54329
 
 cd api
 composer install
@@ -57,14 +46,21 @@ npm install
 npm run dev                             # http://localhost:3000
 ```
 
-AI varsayılan olarak `AI_DRIVER=fake` ile çalışır (anahtar gerekmez). Gerçek çağrı için `api/.env` içinde `AI_DRIVER=gemini` ve `GEMINI_API_KEY` tanımlayın. Canlıda `AI_DAILY_LIMIT` ile günlük toplam AI isteği sınırlanır.
+Lokal giriş ekranında her rol için tek tıkla giriş düğmeleri bulunur. Demo verisini sıfırlamak için: `php artisan demo:reset`.
 
-Demo verisini sıfırlamak: `php artisan demo:reset`
+AI varsayılan olarak sahte sürücüyle çalışır, anahtar gerekmez. Gerçek çağrılar için `api/.env` içinde:
+
+| Değişken | Açıklama |
+|---|---|
+| `AI_DRIVER=gemini`, `GEMINI_API_KEY` | Metin üretimi |
+| `AI_IMAGE_DRIVER=cloudflare`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Görsel üretimi |
+| `AI_DAILY_LIMIT` | Günlük toplam AI isteği sınırı |
 
 ## Testler
 
 ```bash
-cd api && ./vendor/bin/pest
+cd api && ./vendor/bin/pest             # 177 test, PostgreSQL üzerinde
+cd web && npm test                      # Vitest
 ```
 
-176 test, PostgreSQL üzerinde çalışır (SQLite değil — CHECK constraint'ler ve satır kilidi gerçek veritabanında doğrulanır). Kapsam: geçerli 5 geçişin her biri, geçersiz 20 geçişin hepsi, yanlış rol, başka müşteri, bayat istek / eşzamanlılık, boş metinle gönderim, düzenleme kilidi, izolasyon (liste, detay, geçiş, AI), dashboard sayımları, AI sürücüsü (bozuk JSON, timeout, model fallback). CI: GitHub Actions.
+API testleri SQLite yerine gerçek PostgreSQL üzerinde çalışır; CHECK kısıtları ve satır kilidi böylece gerçekten doğrulanır. Kapsam: geçerli beş geçişin her biri ve geçersiz geçişlerin tamamı, yanlış rol, başka müşterinin içeriği, eşzamanlı ve bayat istekler, düzenleme kilidi, veri izolasyonu, özet sayımları ve AI sürücüsü hata durumları. Testler her push'ta GitHub Actions'ta koşar.

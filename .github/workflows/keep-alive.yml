@@ -1,5 +1,6 @@
-# Render's free plan sleeps after ~15 min idle; a cold start takes 30–50 s.
-# Ping the API so reviewers opening the demo get an instant response.
+# The demo API host sleeps when idle; a cold start takes 30–50 s.
+# Ping it so reviewers opening the demo get an instant response.
+# The URL is the KEEP_ALIVE_URL repository secret (masked in logs), not in the code.
 name: Keep demo API awake
 
 on:
@@ -11,5 +12,8 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    env:
+      URL: ${{ secrets.KEEP_ALIVE_URL }}
     steps:
-      - run: curl -fsS --max-time 90 <api-adresi>/up
+      - if: env.URL != ''
+        run: curl -fsS --max-time 90 -o /dev/null "$URL"

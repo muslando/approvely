@@ -7,10 +7,12 @@ use App\Enums\ContentStatus as S;
 use App\Enums\ContentType as T;
 use App\Enums\UserRole;
 use App\Models\Content;
+use App\Models\ContentImage;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use LogicException;
 
 /**
  * Demo accounts (password: test-only-demo-password) and realistic contents in every status.
@@ -82,134 +84,233 @@ class DemoSeeder extends Seeder
         $this->user('kerem@akdenizgida.test', UserRole::Client, $akdeniz);
         $this->user('ece@egetekstil.test', UserRole::Client, $ege);
 
-        $now = now();
-
+        /*
+         * Every item carries its own history: `at` lists [days ago, Istanbul time] for the creation
+         * and then each step of the path to its status. Dates are relative to the seeding day, so the
+         * dashboard always opens with approvals this week, a spread of waiting times and three late items.
+         * Items with `image` get a pre-generated AI image; the rest are left for the "Görsel oluştur" demo.
+         */
         try {
-            // [title, type, target status, due offset (days), brief, body, revision note]
             $this->contents($delta, $elif, $ayse, [
-                ['Kış kampanyası — Instagram', T::Instagram, S::InReview, 1,
-                    'Kış sezonu erken rezervasyon kampanyası. Hedef: aileler. %20 indirim, 15 Aralık\'a kadar.',
-                    "❄️ Kışın en sıcak kaçamağı Delta'da!\n\n15 Aralık'a kadar yapılan erken rezervasyonlarda %20 indirim sizi bekliyor. Kapalı havuz, spa ve çocuk kulübüyle tüm aile için sıcacık bir tatil.\n\n#DeltaOtel #KışTatili #ErkenRezervasyon #Antalya"],
-                ['Blog: Antalya kış rehberi', T::Blog, S::RevisionRequested, 3,
-                    'Kış sezonunda Antalya\'ya gelen aileler için otel çevresi rehberi, sıcak ton.',
-                    "Antalya'da kış, denizin hâlâ ılık olduğu, sokakların sakinleştiği ve şehrin asıl ruhunu gösterdiği mevsimdir.\n\n## Kaleiçi'nde bir sabah\nDar sokaklarda kahvaltı, ardından Hadrian Kapısı'na kısa bir yürüyüş…\n\n## Düden Şelalesi\nKış yağmurlarıyla en coşkulu hâline kavuşan şelale, otelimize 20 dakika uzaklıkta.\n\n## Akşam: Spa ve sıcak bir çorba\nGünü otelimizin spa merkezinde tamamlayın.",
-                    'Daha kısa olsun, 15 Aralık kampanya tarihini ekleyin.'],
-                ['Yılbaşı bülteni', T::Email, S::InReview, -2,
-                    'Yılbaşı gala yemeği ve konaklama paketi duyurusu, mevcut misafir listesine.',
-                    "Konu: Yeni yıla Delta'da merhaba deyin\n\nSevgili misafirimiz,\n\n31 Aralık gecesi canlı müzik ve özel gala menüsüyle yeni yılı birlikte karşılayalım. Gala + 2 gece konaklama paketimiz sınırlı sayıdadır.\n\nYerinizi şimdiden ayırtın."],
-                ['Açılış banner\'ı — spa', T::Banner, S::Approved, 5,
-                    'Yenilenen spa merkezi için web sitesi ana sayfa banner\'ı.',
-                    "Yenilenen spa'mızla tanışın\nİlk ziyaretinizde masaj seanslarında %15 indirim",
-                    'Alt metinde indirim oranını belirtin.'],
-                ['Ekim bülteni', T::Email, S::Published, -20,
-                    'Ekim ayı etkinlikleri ve sonbahar menüsü.',
-                    "Konu: Sonbaharın lezzetleri Delta'da\n\nEkim boyunca şefimizin sonbahar menüsü ve hafta sonu şarap tadımlarıyla sizi bekliyoruz."],
-                ['Yılbaşı gala daveti — video', T::VideoScript, S::Draft, 10,
-                    '30 saniyelik Reels videosu: gala gecesi atmosferi, canlı müzik, havai fişek. Samimi ve heyecanlı ton.',
-                    null],
-                ['Bahar erken rezervasyon', T::Instagram, S::Draft, -1,
-                    'Bahar 2027 erken rezervasyon dönemi açılıyor; %25 indirim, 31 Ocak\'a kadar.',
-                    "🌸 Baharı şimdiden planlayın! 31 Ocak'a kadar %25 erken rezervasyon indirimi."],
-                ['Spa paketi — LinkedIn', T::LinkedIn, S::RevisionRequested, 2,
-                    'Kurumsal misafirler için hafta içi spa + toplantı paketi. Profesyonel ton.',
-                    "Ekibinizle bir gün şehirden uzaklaşın.\n\nDelta Otel'in hafta içi toplantı + spa paketiyle sabah verimli bir oturum, öğleden sonra yenilenme. 10 kişiye kadar ekipler için özel fiyat.\n\n#KurumsalEtkinlik #DeltaOtel #Antalya",
-                    'Ton daha resmi olsun, fiyat bilgisini çıkaralım.'],
-                ['Kahvaltı menüsü — Facebook', T::Facebook, S::InReview, 4,
-                    'Yeni açık büfe kahvaltı menüsü duyurusu, aile kitlesi.',
-                    "Güne Delta'da başlamanın en güzel yolu: yenilenen açık büfe kahvaltımız! Yöresel peynirler, taze sıkma meyve suları ve çocuklara özel köşe sizi bekliyor. 🍳"],
-            ], $now);
+                [
+                    'title' => 'Kış kampanyası — Instagram', 'type' => T::Instagram, 'status' => S::InReview, 'due' => 2,
+                    'image' => 'kis-kampanyasi',
+                    'brief' => 'Kış sezonu erken rezervasyon kampanyası. Hedef: aileler. %20 indirim, 15 Aralık\'a kadar.',
+                    'body' => "❄️ Kışın en sıcak kaçamağı Delta'da!\n\n15 Aralık'a kadar yapılan erken rezervasyonlarda %20 indirim sizi bekliyor. Isıtmalı kapalı havuz, spa ve çocuk kulübüyle tüm aile için sıcacık bir tatil.\n\nRezervasyon için profildeki bağlantıya dokunun.\n\n#DeltaOtel #KışTatili #ErkenRezervasyon #Antalya",
+                    'at' => [[3, '10:15'], [1, '16:40']],
+                ],
+                [
+                    'title' => 'Blog: Antalya kış rehberi', 'type' => T::Blog, 'status' => S::RevisionRequested, 'due' => 4,
+                    'brief' => 'Kış sezonunda Antalya\'ya gelen aileler için otel çevresi rehberi, sıcak ton.',
+                    'body' => "Antalya'da kış, denizin hâlâ ılık olduğu, sokakların sakinleştiği ve şehrin asıl ruhunu gösterdiği mevsimdir.\n\n## Kaleiçi'nde bir sabah\nDar sokaklardaki küçük kafelerde kahvaltı, ardından Hadrian Kapısı'ndan Yat Limanı'na uzanan kısa bir yürüyüş. Kalabalık olmadığı için fotoğraf için de en güzel mevsim.\n\n## Düden Şelalesi\nKış yağmurlarıyla en coşkulu hâline kavuşan şelale, otelimize 20 dakika uzaklıkta. Resepsiyondan ücretsiz servis saatlerini öğrenebilirsiniz.\n\n## Akşam: Spa ve sıcak bir çorba\nGünü otelimizin spa merkezinde tamamlayın; ardından restoranımızda şefimizin kış çorbalarıyla ısının.",
+                    'note' => 'Daha kısa olsun, 15 Aralık kampanya tarihini ekleyin.',
+                    'at' => [[6, '09:30'], [4, '11:00'], [2, '14:20']],
+                ],
+                [
+                    'title' => 'Yılbaşı bülteni', 'type' => T::Email, 'status' => S::InReview, 'due' => -1,
+                    'brief' => 'Yılbaşı gala yemeği ve konaklama paketi duyurusu, mevcut misafir listesine.',
+                    'body' => "Konu: Yeni yıla Delta'da merhaba deyin\n\nSevgili misafirimiz,\n\n31 Aralık gecesi canlı müzik ve özel gala menüsüyle yeni yılı birlikte karşılayalım. Gala + 2 gece konaklama paketimiz sınırlı sayıdadır.\n\nYerinizi şimdiden ayırtın.",
+                    'at' => [[7, '10:00'], [3, '15:30']],
+                ],
+                [
+                    'title' => 'Açılış banner\'ı — spa', 'type' => T::Banner, 'status' => S::Approved, 'due' => 5,
+                    'image' => 'spa-banner',
+                    'brief' => 'Yenilenen spa merkezi için web sitesi ana sayfa banner\'ı.',
+                    'body' => "Yenilenen spa'mızla tanışın\nİlk ziyaretinizde masaj seanslarında %15 indirim",
+                    'note' => 'Alt metinde indirim oranını belirtin.',
+                    'at' => [[9, '09:45'], [8, '14:00'], [7, '10:30'], [3, '11:15'], [1, '10:20']],
+                ],
+                [
+                    'title' => 'Sonbahar menüsü bülteni', 'type' => T::Email, 'status' => S::Published, 'due' => -18,
+                    'brief' => 'Sonbahar menüsü ve hafta sonu şarap tadımları duyurusu, bülten aboneleri.',
+                    'body' => "Konu: Sonbaharın lezzetleri Delta'da\n\nSevgili misafirimiz,\n\nŞefimiz sonbahar için menüsünü yeniledi: fırında balkabağı, kestaneli kuzu incik ve Toros otlarıyla hazırlanan çorbalar.\n\nHer cumartesi 19:00'da Ege bağlarından seçilmiş şaraplarla tadım akşamları düzenliyoruz. Kontenjan sınırlı; rezervasyon için resepsiyonu arayabilir ya da bu e-postayı yanıtlayabilirsiniz.\n\nSofranızda görüşmek üzere,\nDelta Otel",
+                    'at' => [[24, '10:00'], [23, '15:00'], [22, '11:30'], [19, '09:00']],
+                ],
+                [
+                    'title' => 'Yılbaşı gala daveti — video', 'type' => T::VideoScript, 'status' => S::Draft, 'due' => 10,
+                    'brief' => '30 saniyelik Reels videosu: gala gecesi atmosferi, canlı müzik, havai fişek. Samimi ve heyecanlı ton.',
+                    'body' => null,
+                    'at' => [[2, '11:00']],
+                ],
+                [
+                    'title' => 'Bahar erken rezervasyon', 'type' => T::Instagram, 'status' => S::Draft, 'due' => 6,
+                    'brief' => 'Bahar 2027 erken rezervasyon dönemi açılıyor; %25 indirim, 31 Ocak\'a kadar.',
+                    'body' => "🌸 Baharı şimdiden planlayın!\n\n31 Ocak'a kadar yapılan rezervasyonlarda %25 erken rezervasyon indirimi. Nisan ve mayısta Antalya'nın en güzel haliyle tanışın.\n\n#DeltaOtel #BaharTatili #ErkenRezervasyon",
+                    'at' => [[1, '15:20']],
+                ],
+                [
+                    'title' => 'Spa paketi — LinkedIn', 'type' => T::LinkedIn, 'status' => S::RevisionRequested, 'due' => 3,
+                    'brief' => 'Kurumsal misafirler için hafta içi spa + toplantı paketi. Profesyonel ton.',
+                    'body' => "Ekibinizle bir gün şehirden uzaklaşın.\n\nDelta Otel'in hafta içi toplantı + spa paketiyle sabah verimli bir oturum, öğleden sonra yenilenme. 10 kişiye kadar ekipler için özel fiyat.\n\n#KurumsalEtkinlik #DeltaOtel #Antalya",
+                    'note' => 'Ton daha resmi olsun, fiyat bilgisini çıkaralım.',
+                    'at' => [[8, '10:30'], [6, '16:00'], [3, '11:45']],
+                ],
+                [
+                    'title' => 'Kahvaltı menüsü — Facebook', 'type' => T::Facebook, 'status' => S::InReview, 'due' => 4,
+                    'brief' => 'Yeni açık büfe kahvaltı menüsü duyurusu, aile kitlesi.',
+                    'body' => "Güne Delta'da başlamanın en güzel yolu: yenilenen açık büfe kahvaltımız!\n\nYöresel peynirler, köy yumurtası, taze sıkma meyve suları ve çocuklara özel kahvaltı köşesi her sabah 07:00–10:30 arasında sizi bekliyor. 🍳\n\nOtel dışından misafirlerimiz için hafta sonu rezervasyonları açık.",
+                    'at' => [[8, '09:20'], [5, '14:10']],
+                ],
+            ]);
 
             $this->contents($akdeniz, $elif, $burak, [
-                ['Yeni zeytinyağı serisi lansmanı', T::Instagram, S::InReview, 2,
-                    'Erken hasat zeytinyağı serisinin lansmanı. Vurgu: Ayvalık, soğuk sıkım.',
-                    "🫒 Erken hasadın en taze hâli!\n\nAyvalık'ın zeytinliklerinden, soğuk sıkım yeni serimiz raflarda. Yeşil, meyvemsi ve hafif acımsı.\n\n#AkdenizGıda #Zeytinyağı #ErkenHasat"],
-                ['Blog: Akdeniz mutfağında 5 tarif', T::Blog, S::Approved, -1,
-                    'Zeytinyağlı 5 pratik tarif, SEO odaklı, ürün linkleriyle.',
-                    "Akdeniz mutfağı sadeliğin ve iyi malzemenin mutfağıdır. İşte zeytinyağının yıldız olduğu beş pratik tarif.\n\n## 1. Zeytinyağlı enginar\n## 2. Fırında sebzeli bulgur\n## 3. Limonlu kinoa salatası\n## 4. Zeytinyağlı taze fasulye\n## 5. Portakallı zeytinyağlı kek"],
-                ['Menü görselleri metinleri', T::Banner, S::RevisionRequested, -3,
-                    'Restoran iş ortakları için menü kartı görsel metinleri.',
-                    "Sızma Zeytinyağı — 1 L\nErken hasat, soğuk sıkım",
-                    'Ürün isimleri katalogdakiyle aynı olmalı: "Natürel Sızma Zeytinyağı 1 L".'],
-                ['Kasım e-bülteni', T::Email, S::Published, -10,
-                    'Kasım kampanyaları ve yeni ürünler.',
-                    "Konu: Kasım'da sofralar Akdeniz'den\n\nYeni ürünlerimiz ve bu aya özel kampanyalarımızla tanışın."],
-                ['Fuar tanıtım videosu', T::VideoScript, S::Draft, 14,
-                    'Gıda fuarında stand tanıtımı için 45 saniyelik video senaryosu.',
-                    null],
-                ['Yılbaşı hediye kutusu', T::Instagram, S::InReview, 6,
-                    'Kurumsal yılbaşı hediye kutusu: zeytinyağı, nar ekşisi, kuru domates.',
-                    "🎁 Yeni yıl hediyesi lezzetli olsun!\n\nZeytinyağı, nar ekşisi ve güneşte kurutulmuş domatesten oluşan kurumsal hediye kutularımız için sipariş zamanı.\n\n#AkdenizGıda #KurumsalHediye"],
-                ['Hasat günü etkinliği — Facebook', T::Facebook, S::Draft, 9,
-                    'Ayvalık\'ta zeytin hasat günü etkinliğine davet; aileler ve takipçiler.',
-                    null],
-                ['Zeytinyağı ipucu — X', T::X, S::Published, -6,
-                    'Kısa ipucu: zeytinyağı nasıl saklanır.',
-                    'Zeytinyağını ışıktan ve ısıdan uzak, kapağı sıkıca kapalı saklayın; tazeliği aylarca korunur. 🫒 #AkdenizGıda'],
-            ], $now, assigneeOverride: [5 => $can]);
+                [
+                    'title' => 'Yeni zeytinyağı serisi lansmanı', 'type' => T::Instagram, 'status' => S::InReview, 'due' => 3,
+                    'image' => 'zeytinyagi-lansman',
+                    'brief' => 'Erken hasat zeytinyağı serisinin lansmanı. Vurgu: Ayvalık, soğuk sıkım.',
+                    'body' => "🫒 Erken hasadın en taze hâli!\n\nAyvalık'ın zeytinliklerinden, soğuk sıkım yeni serimiz raflarda. Yeşil, meyvemsi ve hafif acımsı; salatalarda ve çiğ kullanımda tadını en iyi gösterir.\n\nSınırlı üretim, online mağazamızda.\n\n#AkdenizGıda #Zeytinyağı #ErkenHasat",
+                    'at' => [[5, '10:40'], [2, '17:05']],
+                ],
+                [
+                    'title' => 'Blog: Akdeniz mutfağında 5 tarif', 'type' => T::Blog, 'status' => S::Approved, 'due' => 1,
+                    'brief' => 'Zeytinyağlı 5 pratik tarif, SEO odaklı, ürün linkleriyle.',
+                    'body' => "Akdeniz mutfağı sadeliğin ve iyi malzemenin mutfağıdır. İşte zeytinyağının yıldız olduğu beş pratik tarif.\n\n## 1. Zeytinyağlı enginar\nLimonlu suda bekletilen enginar kalpleri, havuç ve bezelyeyle kısık ateşte pişer; soğuk servis edilir.\n\n## 2. Fırında sebzeli bulgur\nKabak, biber ve domatesle iri bulgur tek tepside; üzerine bol zeytinyağı ve kekik.\n\n## 3. Limonlu kinoa salatası\nHaşlanmış kinoa, nane, maydanoz ve nar taneleri; sosu erken hasat zeytinyağı ve limon.\n\n## 4. Zeytinyağlı taze fasulye\nDomatesli, az sulu, ağır ateşte; ertesi gün daha da lezzetli.\n\n## 5. Portakallı zeytinyağlı kek\nTereyağı yerine zeytinyağıyla nemli ve hafif bir kek; portakal kabuğu rendesiyle.",
+                    'at' => [[10, '09:10'], [4, '13:30'], [2, '16:45']],
+                ],
+                [
+                    'title' => 'Menü görselleri metinleri', 'type' => T::Banner, 'status' => S::RevisionRequested, 'due' => -2,
+                    'brief' => 'Restoran iş ortakları için menü kartı görsel metinleri.',
+                    'body' => "Sızma Zeytinyağı — 1 L\nErken hasat, soğuk sıkım",
+                    'note' => 'Ürün isimleri katalogdakiyle aynı olmalı: "Natürel Sızma Zeytinyağı 1 L".',
+                    'at' => [[9, '11:00'], [7, '15:40'], [5, '10:05']],
+                ],
+                [
+                    'title' => 'Zeytin hasadı bülteni', 'type' => T::Email, 'status' => S::Published, 'due' => -9,
+                    'brief' => 'Hasat sezonunun açılışı ve yeni ürünler, bülten aboneleri.',
+                    'body' => "Konu: Hasat başladı, sofralar Akdeniz'den\n\nMerhaba,\n\nAyvalık'taki zeytinliklerimizde hasat başladı. Bu yılın ilk ürünü olan erken hasat zeytinyağımız sınırlı sayıda şişelendi.\n\nAyrıca yeni nar ekşimiz ve güneşte kurutulmuş domates serimiz de online mağazamızda. Bülten abonelerimize özel ilk siparişte kargo ücretsiz.\n\nAfiyetle,\nAkdeniz Gıda",
+                    'at' => [[15, '10:00'], [14, '11:30'], [13, '10:15'], [10, '09:30']],
+                ],
+                [
+                    'title' => 'Fuar tanıtım videosu', 'type' => T::VideoScript, 'status' => S::Draft, 'due' => 14,
+                    'brief' => 'Gıda fuarında stand tanıtımı için 45 saniyelik video senaryosu.',
+                    'body' => null,
+                    'at' => [[3, '14:00']],
+                ],
+                [
+                    'title' => 'Yılbaşı hediye kutusu', 'type' => T::Instagram, 'status' => S::InReview, 'due' => 6, 'owner' => $can,
+                    'brief' => 'Kurumsal yılbaşı hediye kutusu: zeytinyağı, nar ekşisi, kuru domates.',
+                    'body' => "🎁 Yeni yıl hediyesi lezzetli olsun!\n\nZeytinyağı, nar ekşisi ve güneşte kurutulmuş domatesten oluşan kurumsal hediye kutularımız için sipariş zamanı. 50 kutu ve üzeri siparişlerde kartvizitinize özel not kartı hediye.\n\n#AkdenizGıda #KurumsalHediye",
+                    'at' => [[4, '10:20'], [1, '11:50']],
+                ],
+                [
+                    'title' => 'Hasat günü etkinliği — Facebook', 'type' => T::Facebook, 'status' => S::Draft, 'due' => 9,
+                    'brief' => 'Ayvalık\'ta zeytin hasat günü etkinliğine davet; aileler ve takipçiler.',
+                    'body' => null,
+                    'at' => [[2, '16:30']],
+                ],
+                [
+                    'title' => 'Zeytinyağı ipucu — X', 'type' => T::X, 'status' => S::Published, 'due' => -6,
+                    'image' => 'zeytinyagi-ipucu',
+                    'brief' => 'Kısa ipucu: zeytinyağı nasıl saklanır.',
+                    'body' => 'Zeytinyağını ışıktan ve ısıdan uzak, kapağı sıkıca kapalı saklayın; tazeliği aylarca korunur. 🫒 #AkdenizGıda',
+                    'at' => [[12, '10:00'], [11, '14:00'], [10, '09:40'], [7, '10:00']],
+                ],
+            ]);
 
             $this->contents($ege, $can, $selin, [
-                ['Kış koleksiyonu lookbook', T::Blog, S::InReview, 4,
-                    'Kış koleksiyonu lookbook yazısı; kumaş ve renk paleti vurgusu.',
-                    "Bu kış koleksiyonumuzda toprak tonları ve yün karışımlı kumaşlar başrolde.\n\n## Renk paleti\nKestane, hardal ve antrasit.\n\n## Kumaşlar\nYerli üretim yün karışımlar ve organik pamuk."],
-                ['Black Friday banner', T::Banner, S::Published, -5,
-                    'Black Friday web banner\'ı.',
-                    "Black Friday'de tüm koleksiyonda %40'a varan indirim\nSadece 27–30 Kasım"],
-                ['Instagram: kumaş hikâyesi', T::Instagram, S::RevisionRequested, 2,
-                    'Bir kumaşın iplikten mağazaya yolculuğu. Kurumsal ama sıcak.',
-                    "🧵 Bir kazağın hikâyesi iplikle başlar…\n\nDenizli'deki atölyemizde dokunan kumaşlarımız, ustalarımızın elinden geçerek size ulaşıyor. #EgeTekstil",
-                    'Ton daha kurumsal olmalı, emoji kullanmayalım.'],
-                ['B2B bayi e-postası', T::Email, S::Approved, 3,
-                    'Bayilere yeni sezon sipariş takvimi duyurusu.',
-                    "Konu: 2027 İlkbahar sezonu sipariş takvimi\n\nDeğerli iş ortağımız,\n\nİlkbahar sezonu ön sipariş dönemimiz 5 Aralık'ta başlıyor. Katalog ve fiyat listesi ektedir."],
-                ['Sürdürülebilirlik raporu duyurusu', T::Blog, S::Draft, 12,
-                    '2026 sürdürülebilirlik raporunun öne çıkanları: su tasarrufu, geri dönüştürülmüş elyaf.',
-                    null],
-                ['Fabrika turu videosu', T::VideoScript, S::InReview, -4,
-                    'Fabrika turu, 60 saniye, işe alım ve marka bilinirliği amaçlı.',
-                    "Sahne 1 — Görüntü: Sabah, fabrika kapısı açılıyor. / Dış ses: \"Her gün 400 kişi aynı kapıdan geçiyor.\"\nSahne 2 — Görüntü: Dokuma tezgâhları. / Dış ses: \"Ve her biri bir hikâye dokuyor.\""],
-                ['Yeni koleksiyon — TikTok', T::TikTok, S::InReview, 5,
-                    'Kış koleksiyonu için 30 saniyelik kombin videosu; genç kitle.',
-                    "Kanca: \"3 parça, 5 kombin. Hazır mısın?\"\nSahne 1 — Hardal kazak + antrasit pantolon.\nSahne 2 — Aynı kazak, kestane etekle.\nSahne 3 — Yün palto ile dış mekân.\nKapanış: \"Hepsi yerli üretim.\"\n\nAçıklama: Kış koleksiyonu mağazalarda ve online. #EgeTekstil #KışKombini #YerliÜretim"],
-                ['Atölye belgeseli — YouTube', T::YouTube, S::Draft, 15,
-                    'Denizli atölyesini anlatan 5 dakikalık mini belgesel için başlık ve açıklama.',
-                    null],
-            ], $now);
+                [
+                    'title' => 'Kış koleksiyonu lookbook', 'type' => T::Blog, 'status' => S::InReview, 'due' => 5,
+                    'brief' => 'Kış koleksiyonu lookbook yazısı; kumaş ve renk paleti vurgusu.',
+                    'body' => "Bu kış koleksiyonumuzda toprak tonları ve yün karışımlı kumaşlar başrolde.\n\n## Renk paleti\nKestane, hardal ve antrasit. Üç renk de birbiriyle ve kot ile kolayca eşleşiyor; tek bir kazakla haftanın her gününe farklı bir kombin.\n\n## Kumaşlar\nDenizli'deki atölyemizde dokunan yün karışımlar ve organik pamuk. Kalın ama nefes alan, ilk yıkamadan sonra da formunu koruyan dokular.\n\n## Öne çıkan parçalar\nÖrgü desenli balıkçı yaka kazak, yün karışımlı kumaş pantolon ve kemerli kaban.",
+                    'at' => [[9, '10:00'], [4, '12:30']],
+                ],
+                [
+                    'title' => 'Black Friday banner', 'type' => T::Banner, 'status' => S::Published, 'due' => -1,
+                    'image' => 'black-friday',
+                    'brief' => 'Black Friday web banner\'ı.',
+                    'body' => "Black Friday'e özel: tüm koleksiyonda %40'a varan indirim\nYalnızca 4 gün, online ve tüm mağazalarda",
+                    'note' => 'Alt satırda kampanyanın kaç gün süreceğini belirtelim.',
+                    'at' => [[14, '10:00'], [12, '15:00'], [11, '10:30'], [10, '14:00'], [9, '11:20'], [3, '09:00']],
+                ],
+                [
+                    'title' => 'Instagram: kumaş hikâyesi', 'type' => T::Instagram, 'status' => S::RevisionRequested, 'due' => 3,
+                    'brief' => 'Bir kumaşın iplikten mağazaya yolculuğu. Kurumsal ama sıcak.',
+                    'body' => "🧵 Bir kazağın hikâyesi iplikle başlar…\n\nDenizli'deki atölyemizde dokunan kumaşlarımız, ustalarımızın elinden geçerek size ulaşıyor. #EgeTekstil",
+                    'note' => 'Ton daha kurumsal olmalı, emoji kullanmayalım.',
+                    'at' => [[7, '11:00'], [5, '10:30'], [2, '15:10']],
+                ],
+                [
+                    'title' => 'B2B bayi e-postası', 'type' => T::Email, 'status' => S::Approved, 'due' => 3,
+                    'brief' => 'Bayilere yeni sezon sipariş takvimi duyurusu.',
+                    'body' => "Konu: 2027 İlkbahar sezonu sipariş takvimi\n\nDeğerli iş ortağımız,\n\nİlkbahar sezonu ön sipariş dönemimiz önümüzdeki hafta başlıyor ve üç hafta sürecek. Bu dönemde verilen siparişlerde teslimat önceliği ve %8 erken sipariş indirimi uygulanacak.\n\nYeni sezon kataloğu ve güncel fiyat listesi bayi portalında yayında. Sorularınız için bölge temsilcinize ulaşabilirsiniz.\n\nSaygılarımızla,\nEge Tekstil Bayi İlişkileri",
+                    'at' => [[8, '09:30'], [4, '16:00'], [1, '14:35']],
+                ],
+                [
+                    'title' => 'Sürdürülebilirlik raporu duyurusu', 'type' => T::Blog, 'status' => S::Draft, 'due' => 12,
+                    'brief' => '2026 sürdürülebilirlik raporunun öne çıkanları: su tasarrufu, geri dönüştürülmüş elyaf.',
+                    'body' => null,
+                    'at' => [[1, '10:45']],
+                ],
+                [
+                    'title' => 'Fabrika turu videosu', 'type' => T::VideoScript, 'status' => S::InReview, 'due' => -3,
+                    'brief' => 'Fabrika turu, 60 saniye, işe alım ve marka bilinirliği amaçlı.',
+                    'body' => "Sahne 1 — Görüntü: Sabah, fabrika kapısı açılıyor. / Dış ses: \"Her gün 400 kişi aynı kapıdan geçiyor.\"\nSahne 2 — Görüntü: Dokuma tezgâhları, yakın plan iplik. / Dış ses: \"Ve her biri bir hikâye dokuyor.\"\nSahne 3 — Görüntü: Usta ile çırak kumaşı birlikte kontrol ediyor. / Dış ses: \"Bilgi burada nesilden nesile geçiyor.\"\nSahne 4 — Görüntü: Mağaza vitrini, aynı kumaştan bir kazak. / Dış ses: \"İplikten vitrine, hepsi Denizli'de.\"\nKapanış — Logo ve kariyer sayfası adresi.",
+                    'at' => [[13, '10:00'], [9, '14:20']],
+                ],
+                [
+                    'title' => 'Yeni koleksiyon — TikTok', 'type' => T::TikTok, 'status' => S::InReview, 'due' => 5,
+                    'image' => 'tiktok-kombin',
+                    'brief' => 'Kış koleksiyonu için 30 saniyelik kombin videosu; genç kitle.',
+                    'body' => "Kanca: \"3 parça, 5 kombin. Hazır mısın?\"\nSahne 1 — Hardal kazak + antrasit pantolon.\nSahne 2 — Aynı kazak, kestane etekle.\nSahne 3 — Yün palto ile dış mekân.\nKapanış: \"Hepsi yerli üretim.\"\n\nAçıklama: Kış koleksiyonu mağazalarda ve online. #EgeTekstil #KışKombini #YerliÜretim",
+                    'at' => [[6, '15:00'], [2, '10:10']],
+                ],
+                [
+                    'title' => 'Atölye belgeseli — YouTube', 'type' => T::YouTube, 'status' => S::Draft, 'due' => 15,
+                    'brief' => 'Denizli atölyesini anlatan 5 dakikalık mini belgesel için başlık ve açıklama.',
+                    'body' => null,
+                    'at' => [[4, '09:15']],
+                ],
+            ]);
         } finally {
             Carbon::setTestNow();
         }
     }
 
     /**
-     * @param  list<array{0:string,1:T,2:S,3:int,4:string,5:?string,6?:string}>  $items
-     * @param  array<int, User>  $assigneeOverride
+     * @param  list<array{title:string, type:T, status:S, due:int, brief:string, body:?string, at:list<array{0:int,1:string}>, note?:string, image?:string, owner?:User}>  $items
      */
-    private function contents(Customer $customer, User $am, User $client, array $items, Carbon $now, array $assigneeOverride = []): void
+    private function contents(Customer $customer, User $am, User $client, array $items): void
     {
-        foreach ($items as $i => $item) {
-            [$title, $type, $target, $dueOffset, $brief, $body] = $item;
-            $note = $item[6] ?? null;
-            $owner = $assigneeOverride[$i] ?? $am;
+        Carbon::setTestNow(); // the previous customer left the clock in the past
+        $today = now(Content::TIMEZONE);
 
-            // Spread history over the past days so the timeline looks real.
-            $clock = $now->copy()->subDays(6 + $i)->setTime(9, 0);
-            Carbon::setTestNow($clock);
+        foreach ($items as $item) {
+            $owner = $item['owner'] ?? $am;
+            $note = $item['note'] ?? null;
+            $steps = $this->path($item['status'], $note !== null);
+            $times = array_map(
+                fn (array $at) => $today->copy()->subDays($at[0])->setTimeFromTimeString($at[1]),
+                $item['at'],
+            );
+
+            if (count($times) !== count($steps) + 1) {
+                throw new LogicException("Seed history of \"{$item['title']}\" needs ".(count($steps) + 1).' timestamps.');
+            }
+
+            Carbon::setTestNow(array_shift($times));
 
             $content = Content::create([
                 'customer_id' => $customer->id,
-                'title' => $title,
-                'type' => $type,
-                'brief' => $brief,
-                'body' => $body,
-                'due_date' => $now->copy()->setTimezone(Content::TIMEZONE)->addDays($dueOffset)->toDateString(),
+                'title' => $item['title'],
+                'type' => $item['type'],
+                'brief' => $item['brief'],
+                'body' => $item['body'],
+                'due_date' => $today->copy()->addDays($item['due'])->toDateString(),
                 'assignee_id' => $owner->id,
             ]);
+
+            if (isset($item['image'])) {
+                $bytes = (string) file_get_contents(database_path("seeders/images/{$item['image']}.jpg"));
+                $image = ContentImage::store($content, $bytes, 'image/jpeg', null);
+                $content->forceFill(['image_id' => $image->id])->save();
+            }
+
             $this->transitions->recordCreation($content, $owner);
 
-            foreach ($this->path($target, $note !== null) as [$to, $actor, $stepNote]) {
-                $clock = $clock->copy()->addHours(5);
-                Carbon::setTestNow($clock);
+            foreach ($steps as $i => [$to, $actor, $stepNote]) {
+                Carbon::setTestNow($times[$i]);
                 $user = $actor === 'am' ? $owner : $client;
-                $content = $this->transitions->apply($content, $to, $user, $stepNote === true ? $note : null);
+                $content = $this->transitions->apply($content, $to, $user, $stepNote ? $note : null);
             }
         }
     }
@@ -232,7 +333,7 @@ class DemoSeeder extends Seeder
             S::InReview => [$submit],
             S::RevisionRequested => [$submit, $revise],
             S::Approved => $withRevision ? [$submit, $revise, $submit, $approve] : [$submit, $approve],
-            S::Published => [$submit, $approve, $publish],
+            S::Published => $withRevision ? [$submit, $revise, $submit, $approve, $publish] : [$submit, $approve, $publish],
         };
     }
 

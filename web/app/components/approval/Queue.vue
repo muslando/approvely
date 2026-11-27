@@ -19,7 +19,7 @@ function pick(id: number) {
 </script>
 
 <template>
-  <nav :aria-label="title" class="border-b border-[#e5e5e5] bg-white lg:h-full lg:overflow-y-auto lg:[scrollbar-gutter:stable] lg:border-r lg:border-b-0">
+  <nav :aria-label="title" class="border-b border-[#e5e5e5] bg-[#fafafa] lg:h-full lg:overflow-y-auto lg:[scrollbar-gutter:stable] lg:border-r lg:border-b-0">
     <button
       type="button"
       class="flex w-full items-center gap-2 px-4 py-3 text-left lg:hidden"
@@ -41,7 +41,7 @@ function pick(id: number) {
             <button
               type="button"
               class="grid w-full grid-cols-[1fr_auto] gap-x-2 gap-y-[3px] rounded-[10px] p-2.5 text-left transition-colors"
-              :class="r.id === activeId ? 'bg-[#f1f1f1]' : 'hover:bg-[#f6f6f6]'"
+              :class="r.id === activeId ? 'bg-[#ededed]' : 'hover:bg-[#f3f3f3]'"
               :aria-current="r.id === activeId ? 'true' : undefined"
               @click="pick(r.id)"
             >

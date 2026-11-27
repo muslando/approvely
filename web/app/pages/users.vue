@@ -13,10 +13,17 @@ if (user.value?.role !== 'account_manager') {
 
 const { request } = useApi()
 const toast = useToast()
-const { data: users, refresh } = await useAsyncData('users', async () => {
-  const res = await request<TeamMember[] | { data: TeamMember[] }>('/api/users')
-  return Array.isArray(res) ? res : res.data
-})
+// Team list and the customer options for the form load in parallel.
+const [{ data: users, refresh }, { data: customers }] = await Promise.all([
+  useAsyncData('users', async () => {
+    const res = await request<TeamMember[] | { data: TeamMember[] }>('/api/users')
+    return Array.isArray(res) ? res : res.data
+  }),
+  useAsyncData('users-customer-options', async () => {
+    const res = await request<Customer[] | { data: Customer[] }>('/api/customers')
+    return Array.isArray(res) ? res : res.data
+  }),
+])
 
 type Filter = 'all' | Role
 const filter = ref<Filter>('all')
@@ -48,10 +55,6 @@ const groups = computed(() => ([
 ]).filter(g => g.rows.length))
 
 // ---- create / edit
-const { data: customers } = await useAsyncData('users-customer-options', async () => {
-  const res = await request<Customer[] | { data: Customer[] }>('/api/customers')
-  return Array.isArray(res) ? res : res.data
-})
 const customerItems = computed(() => (customers.value ?? []).map(c => ({ label: c.name, value: c.id })))
 const roleItems = [
   { label: 'Hesap yöneticisi (ajans)', value: 'account_manager' as const },

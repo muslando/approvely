@@ -15,12 +15,15 @@ const { request } = useApi()
 const toast = useToast()
 const nav = useNavCounts()
 
-const { data: customers, refresh } = await useAsyncData('customers', async () => {
-  const res = await request<Customer[] | { data: Customer[] }>('/api/customers')
-  return Array.isArray(res) ? res : res.data
-})
-const { data: dash, refresh: refreshDash } = await useAsyncData('customers-counts', () => request<AmDashboard>('/api/dashboard', { query: { scope: 'all' } }))
-const { data: managers } = await useAsyncData('managers-options', () => request<NamedRef[]>('/api/account-managers'))
+// Independent requests: run them in parallel.
+const [{ data: customers, refresh }, { data: dash, refresh: refreshDash }, { data: managers }] = await Promise.all([
+  useAsyncData('customers', async () => {
+    const res = await request<Customer[] | { data: Customer[] }>('/api/customers')
+    return Array.isArray(res) ? res : res.data
+  }),
+  useAsyncData('customers-counts', () => request<AmDashboard>('/api/dashboard', { query: { scope: 'all' } })),
+  useAsyncData('managers-options', () => request<NamedRef[]>('/api/account-managers')),
+])
 const managerItems = computed(() => (managers.value ?? []).map(m => ({ label: m.name, value: m.id })))
 
 const EMPTY: StatusCounts = { draft: 0, in_review: 0, revision_requested: 0, approved: 0, published: 0 }

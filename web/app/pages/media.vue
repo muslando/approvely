@@ -45,9 +45,17 @@ const fetchPage = (page: number) => request<Paginated<MediaItem>>('/api/media', 
 })
 
 // First page via useAsyncData (SSR + filter watching); "Daha fazla" appends the next pages.
-const { data, status: loadStatus } = await useAsyncData('media-index', () => fetchPage(1), {
-  watch: [customerId, () => route.query.type, () => route.query.q],
-})
+// Gallery page and customer filter options load in parallel.
+const [{ data, status: loadStatus }, { data: customers }] = await Promise.all([
+  useAsyncData('media-index', () => fetchPage(1), {
+    watch: [customerId, () => route.query.type, () => route.query.q],
+  }),
+  useAsyncData('media-customers', async () => {
+    if (!isAm.value) return [] as Customer[]
+    const res = await request<Customer[] | { data: Customer[] }>('/api/customers')
+    return Array.isArray(res) ? res : res.data
+  }),
+])
 const extra = ref<MediaItem[]>([])
 const lastPage = ref<Paginated<MediaItem>['meta'] | null>(null)
 watch(data, () => { extra.value = []; lastPage.value = null })
@@ -66,11 +74,6 @@ async function loadMore() {
   finally { loadingMore.value = false }
 }
 
-const { data: customers } = await useAsyncData('media-customers', async () => {
-  if (!isAm.value) return [] as Customer[]
-  const res = await request<Customer[] | { data: Customer[] }>('/api/customers')
-  return Array.isArray(res) ? res : res.data
-})
 
 const customerItems = computed(() => [{ label: 'Tümü', value: 'all' }, ...(customers.value ?? []).map(c => ({ label: c.name, value: String(c.id) }))])
 const channelItems = CHANNELS.map(c => ({ label: c.label, value: c.value, icon: c.icon }))

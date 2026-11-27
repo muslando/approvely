@@ -76,7 +76,7 @@ const filterItems = computed(() => [
       </div>
 
       <div v-if="d" class="flex flex-col gap-10" :class="['transition-opacity duration-200', dimmed && 'opacity-60']">
-        <div class="grid grid-cols-2 gap-3.5 max-lg:gap-4 lg:grid-cols-4">
+        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <BaseStat label="Onay bekleyen" :value="d.kpis.in_review" />
           <BaseStat label="Revizyon istendi" :value="d.kpis.revision_requested" />
           <BaseStat label="Geciken" :value="d.kpis.overdue" :tone="d.kpis.overdue > 0 ? 'danger' : 'default'" />
@@ -89,7 +89,7 @@ const filterItems = computed(() => [
         </div>
 
         <section>
-          <div class="grid gap-3.5 max-lg:gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div class="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <header class="flex items-baseline gap-2.5 lg:col-start-1">
               <h2 class="text-[15px] font-semibold text-ink">Aksiyon bekleyenler</h2>
               <span class="text-[13px] text-muted">teslim tarihine göre</span>
@@ -126,11 +126,11 @@ const filterItems = computed(() => [
         </section>
 
         <section>
-          <header class="mb-3 flex items-baseline gap-2.5">
+          <header class="mb-4 flex items-baseline gap-2.5">
             <h2 class="text-[15px] font-semibold text-ink">Müşteriler ve teslimler</h2>
             <NuxtLink to="/customers" class="ml-auto inline-flex items-center text-[13px] font-medium text-ink hover:underline max-lg:-my-3 max-lg:h-11 max-lg:text-[14px]">Müşteriler →</NuxtLink>
           </header>
-          <div class="grid gap-3.5 max-lg:gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             <BaseCard title="Bu hafta teslim" meta="Pzt – Paz">
               <DashDueBars :days="d.due_by_day" />
             </BaseCard>

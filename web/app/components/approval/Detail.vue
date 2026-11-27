@@ -268,7 +268,7 @@ async function remove() {
     </div>
 
     <!-- Two columns only when the detail itself is wide enough (tablet landscape squeezes it next to sidebar + queue). -->
-    <div class="mt-6 grid items-start gap-4 lg:@3xl:grid-cols-[minmax(0,1fr)_280px] lg:gap-x-8">
+    <div class="mt-6 grid items-start gap-4 lg:@3xl:grid-cols-[minmax(0,1fr)_280px]">
       <!-- main -->
       <div class="flex min-w-0 flex-col gap-4">
         <section v-if="isAm && content.status === 'revision_requested' && lastRevision" class="rounded-[14px] border border-[#fde0cc] bg-flame-50 px-[18px] py-4">

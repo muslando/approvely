@@ -96,7 +96,7 @@ const menu = (c: Customer) => [[
         </BaseEmpty>
       </BaseCard>
 
-      <div v-else class="grid gap-3.5 max-lg:gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <article v-for="c in customers" :key="c.id" class="flex flex-col rounded-[14px] bg-white p-[18px] ring-1 ring-line">
           <header class="flex items-center gap-3">
             <BaseCustomerMark :id="c.id" :size="38" />

@@ -37,16 +37,16 @@ const lateCount = computed(() => (data.value?.awaiting ?? []).filter(c => c.is_o
           <UButton v-if="waiting" to="/review" size="xl" trailing-icon="i-hugeicons-arrow-right-02" class="max-lg:h-12 max-lg:w-full">İncelemeye başla</UButton>
         </section>
 
-        <div class="grid grid-cols-2 gap-3.5 max-lg:gap-4 lg:grid-cols-4">
+        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <BaseStat label="Onayını bekleyen" :value="data.kpis.in_review" />
           <BaseStat label="Ajansta düzeltiliyor" :value="data.kpis.revision_requested" />
           <BaseStat label="Onayladığın" :value="data.kpis.approved" />
           <BaseStat label="Yayında" :value="data.kpis.published" />
         </div>
 
-        <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-x-4">
           <section>
-            <header class="mb-3 flex items-baseline gap-2.5">
+            <header class="mb-4 flex items-baseline gap-2.5">
               <h2 class="text-[15px] font-semibold text-ink">Sırada</h2>
               <span class="text-[13px] text-muted">yayın tarihine göre</span>
               <NuxtLink v-if="waiting" to="/review" class="ml-auto inline-flex items-center text-[13px] font-medium text-ink hover:underline max-lg:-my-3 max-lg:h-11 max-lg:text-[14px]">Tümü →</NuxtLink>
@@ -58,7 +58,7 @@ const lateCount = computed(() => (data.value?.awaiting ?? []).filter(c => c.is_o
           </section>
 
           <section>
-            <h2 class="mb-3 text-[15px] font-semibold text-ink">Son hareketler</h2>
+            <h2 class="mb-4 text-[15px] font-semibold text-ink">Son hareketler</h2>
             <BaseCard>
               <ApprovalTimeline v-if="data.recent_transitions.length" :items="data.recent_transitions.slice(0, 6)" show-content />
               <BaseEmpty v-else compact icon="i-hugeicons-activity-01" title="Henüz hareket yok" />

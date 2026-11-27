@@ -15,6 +15,9 @@ const props = defineProps<{
   ai?: boolean, brief?: string, tone?: string | null, imagePrompt?: string
   contentId?: number, savedImage?: string | null
 }>()
+// Shown only when the image can't be edited (sent / approved / published, or the client's view):
+// such a version went out without an image; images change only in draft or revision, like the text.
+const NO_IMAGE_HINT = 'Bu sürüm görselsiz gönderildi'
 const emit = defineEmits<{ saved: [content: ContentDetail] }>()
 const draftImage = defineModel<DraftImage | null>('draftImage', { default: null })
 
@@ -64,7 +67,6 @@ const email = computed(() => {
   const m = text.value.match(/^konu\s*:\s*(.+)\n?/i)
   return { subject: m?.[1]?.trim() || props.title || 'Konu yok', body: m ? text.value.slice(m[0].length).trim() : text.value }
 })
-const paragraphs = computed(() => text.value.split(/\n{2,}/).filter(Boolean))
 const scenes = computed(() => text.value.split(/\n+/).map(s => s.trim()).filter(Boolean))
 const words = computed(() => (text.value ? text.value.split(/\s+/).length : 0))
 
@@ -94,7 +96,7 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
         <div class="min-w-0 leading-tight"><b class="block truncate text-[13px] font-semibold text-ink">{{ handle }}</b><small class="text-[11px] text-muted">Sponsorlu</small></div>
         <UIcon name="i-hugeicons-more-horizontal" class="ml-auto size-5 text-muted" />
       </div>
-      <ApprovalPreviewImage class="aspect-square" :src="image" :loading="generating" :ai="ai" :disabled="!canGenerate" :label="title || 'Görsel'" hint="Görsel ajans tarafından eklenecek" @generate="generateImage" @remove="removeImage" />
+      <ApprovalPreviewImage class="aspect-square" :src="image" :loading="generating" :ai="ai" :disabled="!canGenerate" :label="title || 'Görsel'" :hint="NO_IMAGE_HINT" @generate="generateImage" @remove="removeImage" />
       <div class="flex items-center gap-3.5 px-3 pt-2.5 text-ink">
         <UIcon name="i-hugeicons-favourite" class="size-[22px]" /><UIcon name="i-hugeicons-bubble-chat" class="size-[22px]" /><UIcon name="i-hugeicons-sent" class="size-[22px]" /><UIcon name="i-hugeicons-bookmark-02" class="ml-auto size-[22px]" />
       </div>
@@ -205,10 +207,13 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
       <p class="text-xs font-medium tracking-[0.08em] text-faint uppercase">{{ name }}</p>
       <h3 class="mt-2 text-[26px] leading-tight font-bold tracking-[-0.02em] text-balance text-ink">{{ title || 'Yazı başlığı' }}</h3>
       <p class="mt-2 text-xs text-muted">{{ Math.max(1, Math.round(words / 200)) }} dk okuma · {{ words }} kelime</p>
-      <ApprovalPreviewImage class="-mx-7 mt-5 aspect-video" :src="image" :loading="generating" :ai="ai" :disabled="!canGenerate" :label="title || 'Kapak görseli'" hint="Görsel ajans tarafından eklenecek" @generate="generateImage" @remove="removeImage" />
+      <ApprovalPreviewImage class="-mx-7 mt-5 aspect-video" :src="image" :loading="generating" :ai="ai" :disabled="!canGenerate" :label="title || 'Kapak görseli'" :hint="NO_IMAGE_HINT" @generate="generateImage" @remove="removeImage" />
       <div class="mt-5 space-y-3.5 text-[15px] leading-[1.75] text-pretty text-stone-800">
         <p v-if="empty" class="text-faint">Yazının gövdesi burada görünecek…</p>
-        <p v-for="(p, i) in paragraphs" :key="i" class="whitespace-pre-line">{{ p }}</p>
+        <template v-for="(b, i) in blogBlocks(text)" :key="i">
+          <h4 v-if="b.kind === 'h'" class="pt-2 text-[18px] leading-snug font-semibold tracking-[-0.01em] text-ink">{{ b.text }}</h4>
+          <p v-else class="whitespace-pre-line">{{ b.text }}</p>
+        </template>
       </div>
     </article>
 
@@ -222,7 +227,7 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
           <p class="mt-[clamp(3px,1.45cqw,8px)] line-clamp-2 text-[clamp(10px,2.35cqw,13px)] leading-snug text-pretty text-stone-600">{{ text || 'Kısa destek metni' }}</p>
           <span class="mt-[clamp(6px,2.9cqw,16px)] inline-flex h-[clamp(20px,5.75cqw,32px)] w-fit items-center rounded-md bg-ink px-[clamp(7px,2.15cqw,12px)] text-[clamp(10px,2.35cqw,13px)] font-medium text-white">Hemen incele</span>
         </div>
-        <ApprovalPreviewImage class="flex-1" :src="image" :loading="generating" :ai="ai" :disabled="!canGenerate" label="Görsel" hint="Görsel ajans tarafından eklenecek" @generate="generateImage" @remove="removeImage" />
+        <ApprovalPreviewImage class="flex-1" :src="image" :loading="generating" :ai="ai" :disabled="!canGenerate" label="Görsel" :hint="NO_IMAGE_HINT" @generate="generateImage" @remove="removeImage" />
       </div>
       <p class="text-center text-xs text-muted">1200 × 628 · web ve sosyal medya</p>
     </div>

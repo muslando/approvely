@@ -54,6 +54,12 @@ class Content extends Model
         return $this->belongsTo(User::class, 'assignee_id');
     }
 
+    /** Relative API path of an image of this content, or null. */
+    public function imageUrl(?int $imageId): ?string
+    {
+        return $imageId ? "/api/contents/{$this->id}/images/{$imageId}" : null;
+    }
+
     /** @return HasMany<ContentTransition, $this> */
     public function transitions(): HasMany
     {

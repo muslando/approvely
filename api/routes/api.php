@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\ActivityController;
 use App\Http\Controllers\Api\AiController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ContentController;
+use App\Http\Controllers\Api\ContentImageController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\TransitionController;
@@ -25,6 +26,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('contents', ContentController::class);
     Route::post('/contents/{content}/transitions', [TransitionController::class, 'store']);
+    Route::get('/contents/{content}/images/{image}', [ContentImageController::class, 'show'])->whereNumber('image');
 
     Route::get('/account-managers', [CustomerController::class, 'accountManagers']);
     Route::apiResource('customers', CustomerController::class)->except('show');

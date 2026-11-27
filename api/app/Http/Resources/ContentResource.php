@@ -52,6 +52,8 @@ class ContentResource extends JsonResource
         ];
 
         if ($this->detailed) {
+            // Detail only: the client's image needs a history lookup, lists must stay one query per page.
+            $data['image_url'] = $this->imageUrl($isClient ? $this->submittedImageId() : $this->image_id);
             $data['transitions'] = TransitionResource::collection(
                 $this->transitions()->with('user')
                     // Draft-era history (creation row, draft text) is never shown to clients.
@@ -68,6 +70,14 @@ class ContentResource extends JsonResource
      * progress the AM edits `body` in place; the client keeps seeing the
      * last submitted version until it is resubmitted.
      */
+    /** The image of the last submission: what the client reviews or has approved. */
+    private function submittedImageId(): ?int
+    {
+        return $this->transitions()
+            ->where('to_status', ContentStatus::InReview->value)
+            ->value('image_id');
+    }
+
     private function submittedBody(): ?string
     {
         if ($this->status !== ContentStatus::RevisionRequested) {

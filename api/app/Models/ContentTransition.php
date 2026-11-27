@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 /** Append-only audit log of status changes. */
-#[Fillable(['content_id', 'from_status', 'to_status', 'user_id', 'note', 'body_snapshot', 'version'])]
+#[Fillable(['content_id', 'from_status', 'to_status', 'user_id', 'note', 'body_snapshot', 'image_id', 'version'])]
 class ContentTransition extends Model
 {
     /** @use HasFactory<ContentTransitionFactory> */

@@ -68,6 +68,7 @@ final class TransitionService
             'user_id' => $user->id,
             'note' => $note,
             'body_snapshot' => $content->body,
+            'image_id' => $content->image_id,
             'version' => $content->version,
         ]);
     }

@@ -29,6 +29,10 @@ export default defineAppConfig({
       slots: { close: 'max-lg:top-2.5 max-lg:end-3' },
       // Radius lives on the fullscreen=false variant in the theme, so it is overridden there.
       variants: { overlay: { true: { overlay: backdrop } }, fullscreen: { false: { content: 'rounded-[14px]' } } },
+      // Fullscreen sheets fade: the theme's scale-in/out shrinks the whole screen and drags the header down on close.
+      compoundVariants: [
+        { transition: true, fullscreen: true, class: { content: 'data-[state=open]:animate-[fade-in_150ms_var(--ease-out)] data-[state=closed]:animate-[fade-out_150ms_var(--ease-out)]' } },
+      ],
     },
     slideover: { slots: { overlay: backdrop } },
     // Radius scale: cards and floating surfaces 14px, controls 10px, nested rows 8px.

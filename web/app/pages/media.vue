@@ -206,12 +206,10 @@ defineShortcuts({ arrowleft: () => step(-1), arrowright: () => step(1) })
         v-model:open="lightbox"
         :title="open?.content.title ?? 'Görsel'"
         :fullscreen="mobile"
-        :transition="!mobile"
         :ui="{
           // No ring/divider: the image runs edge to edge, so they read as a frame around it; the shadow separates the dialog.
-          // Rounded only on desktop: fullscreen on mobile, round corners would leave notches at the top of the screen.
-          // Mobile: the default scale-in/out shrinks a fullscreen sheet and drags its header down; a plain fade instead.
-          content: ['divide-y-0 ring-0 sm:max-w-[880px] sm:rounded-[14px]', mobile && 'data-[state=open]:animate-[fade-in_150ms_var(--ease-out)] data-[state=closed]:animate-[fade-out_150ms_var(--ease-out)]'].filter(Boolean).join(' '),
+          // Radius and the fullscreen fade come from app.config (rounded only when not fullscreen).
+          content: 'divide-y-0 ring-0 sm:max-w-[880px]',
           body: 'p-0 sm:p-0',
         }"
       >

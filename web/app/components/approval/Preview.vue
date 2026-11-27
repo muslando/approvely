@@ -183,6 +183,7 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
       <p class="text-xs font-medium tracking-[0.08em] text-faint uppercase">{{ name }}</p>
       <h3 class="mt-2 text-[26px] leading-tight font-bold tracking-[-0.02em] text-balance text-ink">{{ title || 'Yazı başlığı' }}</h3>
       <p class="mt-2 text-xs text-muted">{{ Math.max(1, Math.round(words / 200)) }} dk okuma · {{ words }} kelime</p>
+      <ApprovalPreviewImage class="-mx-7 mt-5 aspect-video" :src="image" :loading="generating" :ai="ai" :disabled="!canGenerate" :label="title || 'Kapak görseli'" hint="Görsel ajans tarafından eklenecek" @generate="generateImage" />
       <div class="mt-5 space-y-3.5 text-[15px] leading-[1.75] text-pretty text-stone-800">
         <p v-if="empty" class="text-faint">Yazının gövdesi burada görünecek…</p>
         <p v-for="(p, i) in paragraphs" :key="i" class="whitespace-pre-line">{{ p }}</p>

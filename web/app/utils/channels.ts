@@ -17,7 +17,7 @@ export const CHANNELS: ChannelMeta[] = [
 ]
 
 /** Channels whose preview has an image slot the AI can fill (cover image for video channels). */
-const IMAGE_CHANNELS = new Set<ContentType>(['instagram', 'facebook', 'linkedin', 'x', 'tiktok', 'youtube', 'banner'])
+const IMAGE_CHANNELS = new Set<ContentType>(['instagram', 'facebook', 'linkedin', 'x', 'tiktok', 'youtube', 'blog', 'banner'])
 export function hasPreviewImage(t: ContentType): boolean {
   return IMAGE_CHANNELS.has(t)
 }

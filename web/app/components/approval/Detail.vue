@@ -39,6 +39,8 @@ const justApprovedId = ref<number | null>(null)
 const notesPanel = ref<{ focusGeneral: () => void }>()
 const imagePrompt = ref('')
 const preview = ref<{ generate: () => Promise<void> }>()
+const mobile = useIsMobile()
+const notesSheet = ref(false) // mobile: the notes panel lives in a bottom sheet
 
 /** "Burada oluştur" in the prompt box: show the preview and generate there. */
 async function generateInPreview() {
@@ -56,7 +58,9 @@ function resetLocal() {
   body.value = c.body ?? ''
   brief.value = c.brief ?? ''
 }
-watch(() => props.id, () => { justApprovedId.value = null; notes.value = []; general.value = ''; imagePrompt.value = ''; tab.value = 'text' })
+// Selecting a sentence adds a note; on mobile show it in the sheet right away.
+watch(focusNote, id => { if (id != null && mobile.value) notesSheet.value = true })
+watch(() => props.id, () => { notesSheet.value = false; justApprovedId.value = null; notes.value = []; general.value = ''; imagePrompt.value = ''; tab.value = 'text' })
 
 // ---- derived
 const canEdit = computed(() => isAm.value && !!content.value?.is_editable)
@@ -105,9 +109,11 @@ async function after(updated?: ContentDetail) {
 async function transition(action: string, to: Status, note?: string) {
   if (action === 'request_revision' && note === undefined) {
     tab.value = 'text'
-    notesPanel.value?.focusGeneral()
+    if (mobile.value) notesSheet.value = true
+    else notesPanel.value?.focusGeneral()
     return
   }
+  if (action === 'request_revision') notesSheet.value = false
   if (busy.value) return
   busy.value = action === 'approve' ? 'confirming-approval' : action
   try {
@@ -199,7 +205,7 @@ async function remove() {
     <BaseEmpty icon="i-hugeicons-file-not-found" title="İçerik bulunamadı" description="Silinmiş olabilir ya da erişiminiz yok." />
   </div>
 
-  <article v-else-if="content" class="px-4 pt-5 pb-10 sm:px-8 lg:px-[34px] lg:pt-6" :class="['transition-opacity duration-200', dimmed && 'opacity-60']">
+  <article v-else-if="content" class="px-5 pt-5 pb-10 max-lg:pb-0 sm:px-8 lg:px-[34px] lg:pt-6" :class="['transition-opacity duration-200', dimmed && 'opacity-60']">
     <!-- head -->
     <header>
       <span class="inline-flex items-center gap-[7px] rounded-full px-2.5 py-1 text-xs font-medium" :class="PILL[content.status]">
@@ -218,7 +224,7 @@ async function remove() {
     </header>
 
     <!-- actions -->
-    <div class="mt-5 flex flex-wrap items-center gap-2 border-b border-line-2 pb-5 lg:mt-[22px] lg:pb-[22px]">
+    <div class="mt-5 flex flex-wrap items-center gap-2 border-b border-line-2 pb-5 max-lg:gap-2.5 lg:mt-[22px] lg:pb-[22px]" :class="!isAm && !changeSummary && 'max-lg:hidden'">
       <template v-if="isAm">
         <UButton
           v-if="canEdit && content.status === 'revision_requested' && lastRevision"
@@ -245,7 +251,7 @@ async function remove() {
         </template>
       </span>
 
-      <div class="ml-auto flex flex-wrap gap-2">
+      <div class="ml-auto flex flex-wrap gap-2 max-lg:hidden">
         <slot v-if="content.status === 'approved' && justApprovedId === content.id" name="after-approval" />
         <UButton
           v-for="a in actions"
@@ -351,7 +357,7 @@ async function remove() {
       <!-- side -->
       <aside class="flex flex-col gap-4">
         <ApprovalNotesPanel
-          v-if="awaitingMe"
+          v-if="awaitingMe && !mobile"
           ref="notesPanel"
           v-model:notes="notes"
           v-model:general="general"
@@ -365,5 +371,42 @@ async function remove() {
         </BaseCard>
       </aside>
     </div>
+
+    <!-- Mobile: workflow actions pinned to the bottom of the screen, thumb-sized. -->
+    <div
+      v-if="actions.length || (content.status === 'approved' && justApprovedId === content.id)"
+      class="sticky bottom-0 z-10 -mx-5 mt-6 flex gap-3 border-t border-line-2 bg-white/95 px-5 py-3 backdrop-blur-md sm:-mx-8 sm:px-8 lg:hidden"
+    >
+      <slot v-if="content.status === 'approved' && justApprovedId === content.id" name="after-approval" />
+      <UButton
+        v-for="a in actions"
+        :key="a.action"
+        size="xl"
+        class="flex-1"
+        :variant="ACTION_LABELS[a.action]?.variant ?? 'solid'"
+        :icon="ACTION_LABELS[a.action]?.icon"
+        :loading="busy === a.action"
+        :disabled="!!busy && busy !== a.action"
+        @click="transition(a.action, a.to)"
+      >
+        {{ ACTION_LABELS[a.action]?.label ?? a.action }}
+      </UButton>
+    </div>
+    <div v-else class="h-10 lg:hidden" />
+
+    <UDrawer v-if="awaitingMe && mobile" v-model:open="notesSheet" title="Revizyon notların" :ui="{ content: 'max-h-[88svh]' }">
+      <template #content>
+        <div class="overflow-y-auto px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+16px)]">
+          <ApprovalNotesPanel
+            v-model:notes="notes"
+            v-model:general="general"
+            :focus-id="focusNote"
+            :busy="busy === 'request_revision'"
+            class="ring-0!"
+            @submit="n => transition('request_revision', 'revision_requested', n)"
+          />
+        </div>
+      </template>
+    </UDrawer>
   </article>
 </template>

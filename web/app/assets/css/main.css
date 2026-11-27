@@ -44,6 +44,8 @@
 }
 
 :root {
+  /* Mobile shell: room the fixed 56px tab bar takes at the bottom (plus the home-indicator area). */
+  --tabbar-space: calc(56px + env(safe-area-inset-bottom));
   --ui-radius: 0.625rem;
   --ui-bg: #ffffff;
   --ui-border: var(--color-line);

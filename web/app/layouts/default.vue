@@ -80,7 +80,7 @@ defineShortcuts({
       </template>
     </UDashboardSidebar>
 
-    <div class="flex min-w-0 flex-1 flex-col">
+    <div class="flex min-w-0 flex-1 flex-col max-lg:pb-(--tabbar-space)">
       <!-- Mobile nav bar: brand + search. Navigation itself lives in the bottom tab bar. -->
       <div class="flex h-[52px] shrink-0 items-center gap-2.5 bg-white px-5 pt-[env(safe-area-inset-top)] lg:hidden">
         <NuxtLink :to="isAm ? '/' : '/review'" class="flex h-11 items-center gap-2.5">

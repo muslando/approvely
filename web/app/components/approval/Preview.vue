@@ -213,13 +213,14 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
     </article>
 
     <!-- Banner -->
-    <div v-else-if="type === 'banner'" class="w-full max-w-[560px] space-y-2.5">
+    <!-- Type and spacing scale with the banner's own width (cqw), so a phone shows the same layout smaller; 560px = desktop sizes. -->
+    <div v-else-if="type === 'banner'" class="@container w-full max-w-[560px] space-y-2.5">
       <div class="flex aspect-[1200/628] overflow-hidden rounded-[10px] bg-white shadow-[0_0_0_1px_var(--color-line-2)]">
-        <div class="flex min-w-0 basis-[55%] flex-col justify-center px-7">
-          <p class="truncate text-xs font-medium text-flame-700">{{ name }}</p>
-          <p class="mt-1.5 line-clamp-3 text-[22px] leading-[1.15] font-semibold tracking-[-0.02em] text-balance text-ink">{{ title || 'Banner başlığı' }}</p>
-          <p class="mt-2 line-clamp-2 text-[13px] leading-snug text-pretty text-stone-600">{{ text || 'Kısa destek metni' }}</p>
-          <span class="mt-4 inline-flex h-8 w-fit items-center rounded-md bg-ink px-3 text-[13px] font-medium text-white">Hemen incele</span>
+        <div class="flex min-w-0 basis-[55%] flex-col justify-center px-[clamp(12px,5cqw,28px)]">
+          <p class="truncate text-[clamp(9px,2.15cqw,12px)] font-medium text-flame-700">{{ name }}</p>
+          <p class="mt-[clamp(2px,1.1cqw,6px)] line-clamp-2 text-[clamp(13px,3.95cqw,22px)] leading-[1.15] font-semibold tracking-[-0.02em] text-balance text-ink @[480px]:line-clamp-3">{{ title || 'Banner başlığı' }}</p>
+          <p class="mt-[clamp(3px,1.45cqw,8px)] line-clamp-2 text-[clamp(10px,2.35cqw,13px)] leading-snug text-pretty text-stone-600">{{ text || 'Kısa destek metni' }}</p>
+          <span class="mt-[clamp(6px,2.9cqw,16px)] inline-flex h-[clamp(20px,5.75cqw,32px)] w-fit items-center rounded-md bg-ink px-[clamp(7px,2.15cqw,12px)] text-[clamp(10px,2.35cqw,13px)] font-medium text-white">Hemen incele</span>
         </div>
         <ApprovalPreviewImage class="flex-1" :src="image" :loading="generating" :ai="ai" :disabled="!canGenerate" label="Görsel" hint="Görsel ajans tarafından eklenecek" @generate="generateImage" @remove="removeImage" />
       </div>

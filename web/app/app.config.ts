@@ -24,7 +24,11 @@ const backdrop = 'bg-black/30 supports-backdrop-filter:backdrop-blur-sm'
 
 export default defineAppConfig({
   ui: {
-    modal: { variants: { overlay: { true: { overlay: backdrop } } } },
+    modal: {
+      // Mobile: the 44px close button would sit lower than the title; centre it on the 64px header row.
+      slots: { close: 'max-lg:top-2.5 max-lg:end-3' },
+      variants: { overlay: { true: { overlay: backdrop } } },
+    },
     slideover: { slots: { overlay: backdrop } },
     drawer: { slots: { overlay: backdrop } },
     colors: {

@@ -82,7 +82,7 @@ defineShortcuts({ arrowleft: () => go(-1), arrowright: () => go(1) })
       <DashMobileCalendar v-model:selected="agenda" :cells="cells" :by-day="byDay" :show-customer="isAm" class="lg:hidden" :class="['transition-opacity duration-200', dimmed && 'opacity-60']" />
 
       <div class="overflow-x-auto max-lg:hidden" :class="['transition-opacity duration-200', dimmed && 'opacity-60']">
-        <div class="grid min-w-[760px] grid-cols-7 overflow-hidden rounded-[14px] border border-line">
+        <div class="grid min-w-[680px] grid-cols-7 overflow-hidden rounded-[14px] border border-line">
           <div
             v-for="(day, index) in weekdays"
             :key="day"

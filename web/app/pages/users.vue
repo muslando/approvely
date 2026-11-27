@@ -170,7 +170,7 @@ const joined = (iso: string) => new Intl.DateTimeFormat('tr-TR', { month: 'long'
                 <NuxtLink
                   v-if="u.customer"
                   :to="`/contents?customer_id=${u.customer.id}`"
-                  class="inline-flex max-w-full items-center gap-2 truncate text-[13px] text-ink hover:underline"
+                  class="inline-flex max-w-full items-center gap-2 truncate text-[13px] text-ink hover:underline max-lg:min-h-11"
                 >
                   <BaseCustomerMark :id="u.customer.id" :size="16" />
                   <span class="truncate">{{ u.customer.name }}</span>
@@ -178,7 +178,7 @@ const joined = (iso: string) => new Intl.DateTimeFormat('tr-TR', { month: 'long'
                 <NuxtLink
                   v-else
                   :to="{ path: '/contents', query: { assignee: u.id } }"
-                  class="text-[13px] text-ink tabular-nums hover:underline"
+                  class="text-[13px] text-ink tabular-nums hover:underline max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
                 >
                   {{ u.assigned_contents_count }} içerik
                 </NuxtLink>

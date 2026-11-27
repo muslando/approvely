@@ -89,7 +89,7 @@ const filterItems = computed(() => [
         </div>
 
         <section>
-          <div class="grid gap-3.5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div class="grid gap-3.5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <header class="flex items-baseline gap-2.5 lg:col-start-1">
               <h2 class="text-[15px] font-semibold text-ink">Aksiyon bekleyenler</h2>
               <span class="text-[13px] text-muted">teslim tarihine göre</span>

@@ -205,7 +205,7 @@ async function remove() {
     <BaseEmpty icon="i-hugeicons-file-not-found" title="İçerik bulunamadı" description="Silinmiş olabilir ya da erişiminiz yok." />
   </div>
 
-  <article v-else-if="content" class="px-5 pt-5 pb-10 max-lg:pb-0 sm:px-8 lg:px-[34px] lg:pt-6" :class="['transition-opacity duration-200', dimmed && 'opacity-60']">
+  <article v-else-if="content" class="@container px-5 pt-5 pb-10 max-lg:pb-0 sm:px-8 lg:px-[34px] lg:pt-6" :class="['transition-opacity duration-200', dimmed && 'opacity-60']">
     <!-- head -->
     <header>
       <span class="inline-flex items-center gap-[7px] rounded-full px-2.5 py-1 text-xs font-medium" :class="PILL[content.status]">
@@ -267,7 +267,8 @@ async function remove() {
       </div>
     </div>
 
-    <div class="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-x-8">
+    <!-- Two columns only when the detail itself is wide enough (tablet landscape squeezes it next to sidebar + queue). -->
+    <div class="mt-6 grid items-start gap-4 lg:@3xl:grid-cols-[minmax(0,1fr)_280px] lg:gap-x-8">
       <!-- main -->
       <div class="flex min-w-0 flex-col gap-4">
         <section v-if="isAm && content.status === 'revision_requested' && lastRevision" class="rounded-[14px] border border-[#fde0cc] bg-flame-50 px-[18px] py-4">
@@ -323,7 +324,7 @@ async function remove() {
             @saved="c => content = c"
           />
           <div v-else-if="editing" class="space-y-3">
-            <div v-if="content.status === 'draft'" class="flex items-end gap-2">
+            <div v-if="content.status === 'draft'" class="flex items-end gap-2 @max-xl:flex-col @max-xl:items-stretch">
               <UFormField label="Brief" size="sm" class="flex-1">
                 <UTextarea v-model="brief" :rows="1" autoresize size="md" placeholder="Ne anlatılmalı?" class="w-full" />
               </UFormField>

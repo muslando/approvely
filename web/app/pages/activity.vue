@@ -38,13 +38,13 @@ const timeFmt = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', 
               <li v-for="t in g.items" :key="t.id">
                 <NuxtLink :to="`/contents/${t.content_id}`" class="flex gap-3 px-[18px] py-3.5 hover:bg-thead/60">
                   <BaseAvatar :name="t.user?.name" :src="t.user?.avatar_url" :tone="t.user?.role === 'client' ? 'client' : 'am'" :status="t.to" class="mt-0.5" />
-                  <div class="min-w-0 flex-1 text-[13.5px] leading-snug">
+                  <div class="min-w-0 flex-1 text-[13.5px] leading-snug max-lg:text-[14.5px]">
                     <p class="text-pretty">
                       <b class="font-semibold text-ink">{{ t.user?.name ?? 'Sistem' }}</b>
                       <span class="text-muted">{{ ` ${transitionVerb(t)} ` }}</span>
                       <b class="font-medium text-ink">{{ t.content_title }}</b>
                     </p>
-                    <p class="mt-0.5 text-xs text-faint">{{ t.content_customer }}<template v-if="t.version"> · v{{ t.version }}</template></p>
+                    <p class="mt-0.5 text-xs text-faint max-lg:mt-1 max-lg:text-[13px]">{{ t.content_customer }}<template v-if="t.version"> · v{{ t.version }}</template></p>
                     <q v-if="t.note" class="mt-2 block rounded-[8px] bg-side px-2.5 py-1.5 text-[12.5px] whitespace-pre-line text-stone-600 before:content-none after:content-none">{{ t.note }}</q>
                   </div>
                   <span class="shrink-0 text-xs text-faint">{{ timeFmt.format(new Date(t.created_at)) }}</span>

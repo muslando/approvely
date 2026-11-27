@@ -18,3 +18,11 @@ vendor/
 .DS_Store
 .idea/
 .vscode/
+
+# Laravel Boost generated agent config (regenerate: php artisan boost:install)
+api/.agents/
+api/.claude/
+api/.factory/
+api/.mcp.json
+api/boost.json
+api/opencode.json

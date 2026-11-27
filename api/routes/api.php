@@ -32,6 +32,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware(['can:useAi,'.Content::class, 'throttle:ai'])->group(function () {
         Route::post('/ai/draft', [AiController::class, 'draft']);
+        Route::post('/ai/image', [AiController::class, 'image']);
         Route::post('/contents/{content}/ai/revise', [AiController::class, 'revise']);
     });
 });

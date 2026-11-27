@@ -7,6 +7,16 @@ return [
     // Total AI requests per day across all users (null = unlimited). Set in production.
     'daily_limit' => env('AI_DAILY_LIMIT') ?: null,
 
+    // fake | cloudflare — image generation for the content preview.
+    'image_driver' => env('AI_IMAGE_DRIVER', 'fake'),
+
+    'cloudflare' => [
+        'account_id' => env('CLOUDFLARE_ACCOUNT_ID'),
+        'token' => env('CLOUDFLARE_API_TOKEN'),
+        'model' => env('CLOUDFLARE_IMAGE_MODEL', '@cf/black-forest-labs/flux-1-schnell'),
+        'timeout' => (int) env('CLOUDFLARE_TIMEOUT', 30),
+    ],
+
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
         // Tried in order; the next one is used when a model is overloaded or times out.

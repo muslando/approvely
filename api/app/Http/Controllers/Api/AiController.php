@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Domain\Ai\ContentDrafter;
+use App\Domain\Ai\ImageGenerator;
 use App\Domain\Ai\ReviseRequest;
 use App\Enums\ContentStatus;
+use App\Enums\ContentType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AiDraftRequest;
+use App\Http\Requests\AiImageRequest;
 use App\Http\Requests\AiReviseRequest;
 use App\Models\Content;
 use Illuminate\Http\JsonResponse;
@@ -17,11 +20,24 @@ use Illuminate\Http\JsonResponse;
  */
 class AiController extends Controller
 {
-    public function __construct(private readonly ContentDrafter $drafter) {}
+    public function __construct(
+        private readonly ContentDrafter $drafter,
+        private readonly ImageGenerator $images,
+    ) {}
 
     public function draft(AiDraftRequest $request): JsonResponse
     {
         return response()->json($this->drafter->draft($request->toDraftRequest())->toArray());
+    }
+
+    /** Preview-only image: returned as a data URL, never stored. */
+    public function image(AiImageRequest $request): JsonResponse
+    {
+        return response()->json(['image' => $this->images->generate(
+            ContentType::from($request->validated('type')),
+            $request->validated('title'),
+            $request->validated('body'),
+        )]);
     }
 
     public function revise(AiReviseRequest $request, Content $content): JsonResponse

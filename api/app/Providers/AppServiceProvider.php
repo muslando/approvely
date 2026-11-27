@@ -2,9 +2,12 @@
 
 namespace App\Providers;
 
+use App\Domain\Ai\CloudflareImageGenerator;
 use App\Domain\Ai\ContentDrafter;
 use App\Domain\Ai\FakeDrafter;
+use App\Domain\Ai\FakeImageGenerator;
 use App\Domain\Ai\GeminiDrafter;
+use App\Domain\Ai\ImageGenerator;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -21,6 +24,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(ContentDrafter::class, fn ($app) => match (config('ai.driver')) {
             'gemini' => $app->make(GeminiDrafter::class),
             default => $app->make(FakeDrafter::class),
+        });
+
+        $this->app->bind(ImageGenerator::class, fn ($app) => match (config('ai.image_driver')) {
+            'cloudflare' => $app->make(CloudflareImageGenerator::class),
+            default => $app->make(FakeImageGenerator::class),
         });
     }
 

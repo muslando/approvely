@@ -200,7 +200,7 @@ defineShortcuts({ arrowleft: () => step(-1), arrowright: () => step(1) })
                   icon="i-hugeicons-arrow-left-01"
                   color="neutral"
                   variant="outline"
-                  class="absolute top-1/2 left-3 -translate-y-1/2 bg-white max-sm:hidden"
+                  class="absolute top-1/2 left-6 -translate-y-1/2 bg-white max-sm:hidden"
                   :disabled="openIndex === 0"
                   aria-label="Önceki görsel"
                   @click="step(-1)"
@@ -209,16 +209,18 @@ defineShortcuts({ arrowleft: () => step(-1), arrowright: () => step(1) })
                   icon="i-hugeicons-arrow-right-01"
                   color="neutral"
                   variant="outline"
-                  class="absolute top-1/2 right-3 -translate-y-1/2 bg-white max-sm:hidden"
+                  class="absolute top-1/2 right-6 -translate-y-1/2 bg-white max-sm:hidden"
                   :disabled="openIndex === items.length - 1"
                   aria-label="Sonraki görsel"
                   @click="step(1)"
                 />
               </template>
             </div>
-            <div class="flex flex-wrap items-start justify-between gap-4 p-5">
+            <!-- Same 24px edge as the modal header (p-4 sm:px-6): title, arrows, info and button share one line -->
+            <div class="flex flex-wrap items-start justify-between gap-4 p-4 sm:px-6 sm:py-5">
               <dl class="min-w-0 flex-1 space-y-3 text-[13.5px]">
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-stone-700">
+                <!-- min-h-8 = the button's height, so this line centres on it -->
+                <div class="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1.5 text-stone-700">
                   <span v-if="isAm">{{ open.customer.name }}</span>
                   <BaseChannelIcon :type="open.content.type" label :size="14" />
                   <BaseStatusDot :status="open.content.status" label class="text-[13px]" />

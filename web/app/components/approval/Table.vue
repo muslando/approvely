@@ -12,7 +12,7 @@ const th = 'border-y border-line-2 bg-thead px-3 py-[9px] text-left text-xs font
 </script>
 
 <template>
-  <div class="overflow-x-auto">
+  <div class="overflow-x-auto" data-audit-scroll-ok>
     <table class="w-full min-w-[1150px] table-fixed border-separate border-spacing-0 text-[13.5px]">
       <colgroup>
         <col>

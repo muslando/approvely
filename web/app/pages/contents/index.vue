@@ -15,7 +15,6 @@ const { request } = useApi()
 const isAm = computed(() => user.value?.role === 'account_manager')
 
 const q = (k: string) => (typeof route.query[k] === 'string' ? route.query[k] as string : '')
-const view = computed<'list' | 'board'>(() => (q('view') === 'board' ? 'board' : 'list'))
 const status = computed(() => q('status') as Status | '')
 const customerId = computed(() => q('customer_id'))
 const assignee = computed(() => q('assignee')) // 'me' or a user id
@@ -95,6 +94,11 @@ const assigneeModel = computed({ get: () => assignee.value || 'all', set: v => s
 const customerModel = computed({ get: () => customerId.value || 'all', set: v => set({ customer_id: v && v !== 'all' ? v : undefined }) })
 const typeModel = computed({ get: () => types.value, set: (v: ContentType[]) => set({ type: v.join(',') || undefined }) })
 const viewModel = computed({ get: () => view.value, set: v => set({ view: v === 'board' ? 'board' : undefined }) })
+const mobile = useIsMobile()
+const filterSheet = ref(false)
+// Mobile shows the list only; a board link opened on a phone falls back to it.
+const view = computed<'list' | 'board'>(() => (q('view') === 'board' && !mobile.value ? 'board' : 'list'))
+const activeFilters = computed(() => [customerId.value, assignee.value, types.value.length, mine.value].filter(Boolean).length)
 const filtered = computed(() => !!(customerId.value || assignee.value || types.value.length || q('q') || mine.value))
 </script>
 
@@ -107,7 +111,45 @@ const filtered = computed(() => !!(customerId.value || assignee.value || types.v
         </template>
       </BasePageHeader>
 
-      <div class="-mt-2 flex flex-wrap items-center gap-2.5">
+      <!-- Mobile: full-width search + one "Filtrele" button; the selects move into a bottom sheet. -->
+      <div class="flex items-center gap-2.5 lg:hidden">
+        <BaseSearchInput v-model="search" placeholder="Başlıkta ara" class="min-w-0 flex-1" aria-label="Başlıkta ara" />
+        <UButton variant="outline" icon="i-hugeicons-filter-horizontal" class="shrink-0 px-3.5" @click="filterSheet = true">
+          Filtrele<span v-if="activeFilters" class="ml-0.5 min-w-5 rounded-full bg-ink px-1.5 text-center text-[11px] leading-5 text-white tabular-nums">{{ activeFilters }}</span>
+        </UButton>
+      </div>
+      <UDrawer v-model:open="filterSheet" title="Filtrele" :ui="{ content: 'max-h-[88svh]' }">
+        <template #content>
+          <div class="flex min-h-0 flex-col">
+            <div class="space-y-5 overflow-y-auto px-5 pt-3 pb-4">
+              <h2 class="text-[17px] font-semibold text-ink">Filtrele</h2>
+              <UFormField v-if="isAm" label="Müşteri">
+                <USelect v-model="customerModel" :items="customerItems" value-key="value" class="w-full" />
+              </UFormField>
+              <UFormField v-if="isAm" label="Atanan">
+                <USelect v-model="assigneeModel" :items="assigneeItems" value-key="value" class="w-full" />
+              </UFormField>
+              <UFormField label="Kanal">
+                <USelectMenu v-model="typeModel" :items="channelItems" value-key="value" multiple :search-input="false" placeholder="Tüm kanallar" class="w-full" />
+              </UFormField>
+              <USwitch
+                v-if="isAm"
+                :model-value="mine"
+                label="Yalnız bende bekleyenler"
+                size="lg"
+                :ui="{ root: 'min-h-11 items-center', base: 'data-[state=unchecked]:bg-stone-300', label: 'text-[15px] font-medium text-ink' }"
+                @update:model-value="set({ mine: $event ? '1' : undefined })"
+              />
+            </div>
+            <div class="flex gap-3 border-t border-line-2 px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
+              <UButton variant="outline" size="xl" class="flex-1" :disabled="!activeFilters" @click="router.replace({ query: status ? { status } : {} })">Temizle</UButton>
+              <UButton size="xl" class="flex-1" @click="filterSheet = false">{{ rows.length }} içeriği göster</UButton>
+            </div>
+          </div>
+        </template>
+      </UDrawer>
+
+      <div class="-mt-2 flex flex-wrap items-center gap-2.5 max-lg:hidden">
         <BaseSegmented v-model="viewModel" label="Görünüm" :options="[{ value: 'list', label: 'Liste', icon: 'i-hugeicons-left-to-right-list-bullet' }, { value: 'board', label: 'Pano', icon: 'i-hugeicons-kanban' }]" />
         <BaseSearchInput v-model="search" placeholder="Başlıkta ara" class="w-full sm:w-56" aria-label="Başlıkta ara" />
         <USelectMenu
@@ -165,12 +207,12 @@ const filtered = computed(() => !!(customerId.value || assignee.value || types.v
       <div :aria-busy="loadStatus === 'pending'">
         <template v-if="view === 'list'">
           <!-- Baseline is an inset shadow (not border + -mb-px) so nothing overflows vertically and no scrollbar appears -->
-          <nav class="-mx-4 flex gap-1 overflow-x-auto overflow-y-hidden px-4 shadow-[inset_0_-1px_0_var(--color-line-2)] [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden" aria-label="Durum">
+          <nav data-audit-scroll-ok class="-mx-5 flex gap-1 overflow-x-auto overflow-y-hidden px-5 max-lg:-mt-2 shadow-[inset_0_-1px_0_var(--color-line-2)] [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden" aria-label="Durum">
             <button
               v-for="t in [{ value: '', label: 'Tümü', n: all.length }, ...statuses.map(s => ({ value: s, label: s === 'revision_requested' ? 'Revizyon' : STATUS_META[s].label, n: counts[s] }))]"
               :key="t.value"
               type="button"
-              class="inline-flex items-center gap-1.5 border-b-2 py-2 pr-1.5 pl-2 text-[13px] font-medium whitespace-nowrap transition-colors"
+              class="inline-flex items-center gap-1.5 border-b-2 py-2 pr-1.5 pl-2 text-[13px] font-medium whitespace-nowrap transition-colors max-lg:min-h-11 max-lg:px-2.5 max-lg:text-[14px]"
               :class="status === t.value ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'"
               :aria-current="status === t.value ? 'page' : undefined"
               @click="set({ status: t.value || undefined })"
@@ -179,13 +221,14 @@ const filtered = computed(() => !!(customerId.value || assignee.value || types.v
               {{ t.label }}<i class="inline-block min-w-[2ch] text-faint not-italic tabular-nums">{{ t.n }}</i>
             </button>
           </nav>
-          <ApprovalTable v-if="rows.length" :items="pageRows" :show-customer="isAm" class="mt-3.5" />
+          <ApprovalTable v-if="rows.length" :items="pageRows" :show-customer="isAm" class="mt-3.5 max-lg:hidden" />
+          <ApprovalCardList v-if="rows.length" :items="pageRows" :show-customer="isAm" class="mt-4 lg:hidden" />
           <div v-if="rows.length > PAGE_SIZE" class="mt-4 flex items-center justify-between gap-3">
             <span class="text-[13px] text-muted tabular-nums">{{ (page - 1) * PAGE_SIZE + 1 }}–{{ Math.min(page * PAGE_SIZE, rows.length) }} / {{ rows.length }}</span>
             <UPagination v-model:page="page" :total="rows.length" :items-per-page="PAGE_SIZE" size="sm" variant="ghost" active-variant="outline" />
           </div>
         </template>
-        <ApprovalBoard v-else-if="all.length" :items="all" :columns="statuses" @changed="refresh()" />
+        <ApprovalBoard v-else-if="all.length && !mobile" :items="all" :columns="statuses" @changed="refresh()" />
 
         <BaseEmpty
           v-if="view === 'list' ? !rows.length : !all.length"

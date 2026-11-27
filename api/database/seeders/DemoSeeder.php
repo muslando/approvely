@@ -12,6 +12,7 @@ use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
@@ -67,6 +68,8 @@ class DemoSeeder extends Seeder
         if (self::password() === null) {
             return;
         }
+
+        $this->startImageIdsAtNow();
 
         $elif = $this->user('elif@ajans.test', UserRole::AccountManager);
         $can = $this->user('can@ajans.test', UserRole::AccountManager);
@@ -319,6 +322,20 @@ class DemoSeeder extends Seeder
                 $content = $this->transitions->apply($content, $to, $user, $stepNote ? $note : null);
             }
         }
+    }
+
+    /**
+     * Image URLs carry the image id and are cached as immutable. `demo:reset` recreates the
+     * tables, so ids would restart at 1 and browsers would keep showing the previous demo's
+     * bytes under the same URL. Starting the sequence at the current Unix time keeps every
+     * reset's ids above all earlier ones.
+     */
+    private function startImageIdsAtNow(): void
+    {
+        DB::statement(
+            "SELECT setval(pg_get_serial_sequence('content_images', 'id'), GREATEST(?, (SELECT COALESCE(MAX(id), 0) FROM content_images)))",
+            [time()],
+        );
     }
 
     /**

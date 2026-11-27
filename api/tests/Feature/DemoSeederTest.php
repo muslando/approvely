@@ -2,11 +2,20 @@
 
 use App\Enums\ContentStatus;
 use App\Models\Content;
+use App\Models\ContentImage;
 use App\Models\ContentTransition;
 use App\Models\Customer;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\Hash;
+
+it('never reuses an image id across demo resets', function () {
+    // Image URLs are cached as immutable, so a reset that restarts ids at 1 would show the old bytes.
+    $before = time();
+    $this->seed(DemoSeeder::class);
+
+    expect(ContentImage::min('id'))->toBeGreaterThanOrEqual($before);
+});
 
 it('creates the demo accounts, customers and every status', function () {
     $this->seed(DemoSeeder::class);

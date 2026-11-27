@@ -38,6 +38,10 @@ const state = reactive({
 const errors = ref<Record<string, string>>({})
 const busy = ref<'draft' | 'submit' | 'ai' | null>(null)
 const suggestion = ref<string | null>(null)
+const imagePrompt = ref('')
+const preview = ref<{ generate: () => Promise<void> }>()
+// The prompt describes the previous customer's campaign; start over when the customer changes.
+watch(() => state.customer_id, () => { imagePrompt.value = '' })
 
 const TONES = ['Samimi', 'Kurumsal', 'Enerjik', 'Lüks']
 const managerItems = computed(() => (managers.value ?? []).map(m => ({ label: m.name, value: m.id })))
@@ -140,7 +144,7 @@ async function save(andSubmit: boolean) {
         @discard="suggestion = null"
       />
 
-      <ComposeImagePrompt :key="state.customer_id" :type="state.type" :brief="state.brief" :body="state.body" :title="state.title" :tone="state.tone" />
+      <ComposeImagePrompt :key="state.customer_id" v-model="imagePrompt" @generate="preview?.generate()" :type="state.type" :brief="state.brief" :body="state.body" :title="state.title" :tone="state.tone" />
 
       <UFormField label="Metin" :error="errors.body">
         <UTextarea v-model="state.body" :rows="8" autoresize class="w-full" :ui="{ base: 'text-[15px] leading-[1.7]' }" placeholder="Metni yaz ya da AI ile üret…" />
@@ -163,7 +167,7 @@ async function save(andSubmit: boolean) {
     </div>
 
     <BaseCard class="xl:sticky xl:top-0" title="Önizleme" :meta="channel(state.type).label">
-      <ApprovalPreview :type="state.type" :title="state.title" :body="state.body" :customer="customerName" :due="state.due_date" ai />
+      <ApprovalPreview :type="state.type" :title="state.title" :body="state.body" :customer="customerName" :due="state.due_date" ai :brief="state.brief" :tone="state.tone" :image-prompt="imagePrompt" ref="preview" />
     </BaseCard>
   </form>
 </template>

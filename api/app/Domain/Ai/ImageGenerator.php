@@ -8,9 +8,10 @@ use App\Enums\ContentType;
 interface ImageGenerator
 {
     /**
+     * @param  string  $prompt  Scene description; the channel decides the image size.
      * @return string A data URL the browser can show directly.
      *
      * @throws AiUnavailableException
      */
-    public function generate(ContentType $type, ?string $title, ?string $body): string;
+    public function generate(ContentType $type, string $prompt): string;
 }

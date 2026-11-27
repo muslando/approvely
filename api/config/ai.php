@@ -13,8 +13,8 @@ return [
     'cloudflare' => [
         'account_id' => env('CLOUDFLARE_ACCOUNT_ID'),
         'token' => env('CLOUDFLARE_API_TOKEN'),
-        'model' => env('CLOUDFLARE_IMAGE_MODEL', '@cf/black-forest-labs/flux-1-schnell'),
-        'timeout' => (int) env('CLOUDFLARE_TIMEOUT', 30),
+        'model' => env('CLOUDFLARE_IMAGE_MODEL', '@cf/leonardo/lucid-origin'),
+        'timeout' => (int) env('CLOUDFLARE_TIMEOUT', 60),
     ],
 
     'gemini' => [

@@ -33,23 +33,49 @@ it('validates image input', function () {
 
     $this->actingAs($am)->postJson('/api/ai/image', ['type' => 'fax', 'title' => 'x'])
         ->assertStatus(422)->assertJsonValidationErrors(['type']);
-    $this->actingAs($am)->postJson('/api/ai/image', ['type' => 'instagram', 'title' => '', 'body' => ''])
+    $this->actingAs($am)->postJson('/api/ai/image', ['type' => 'instagram', 'title' => '', 'body' => '', 'prompt' => ''])
         ->assertStatus(422)->assertJsonValidationErrors(['title']);
 });
 
-it('calls cloudflare and returns a jpeg data url', function () {
+it('sends the given prompt to the default model with channel dimensions', function () {
     useCloudflare();
     Http::fake(['api.cloudflare.com/*' => Http::response(['success' => true, 'result' => ['image' => 'QUJD']])]);
 
     $this->actingAs(User::factory()->accountManager()->create())
-        ->postJson('/api/ai/image', ['type' => 'linkedin', 'title' => 'Spa paketi', 'body' => 'Hafta içi toplantı'])
+        ->postJson('/api/ai/image', ['type' => 'linkedin', 'title' => 'Spa paketi', 'prompt' => 'A calm hotel spa pool at dusk.'])
         ->assertOk()
         ->assertJsonPath('image', 'data:image/jpeg;base64,QUJD');
 
-    Http::assertSent(fn (Request $r) => str_contains($r->url(), '/accounts/acc-1/ai/run/@cf/black-forest-labs/flux-1-schnell')
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), '/accounts/acc-1/ai/run/@cf/leonardo/lucid-origin')
         && $r->header('Authorization')[0] === 'Bearer cf-token'
-        && str_contains($r['prompt'], 'Spa paketi')
-        && str_contains($r['prompt'], 'no text'));
+        && str_starts_with($r['prompt'], 'A calm hotel spa pool at dusk.')
+        && str_contains($r['prompt'], 'No text')
+        && $r['width'] === 1216 && $r['height'] === 640);
+});
+
+it('writes a scene prompt with the drafter when none is given', function () {
+    useCloudflare();
+    Http::fake(['api.cloudflare.com/*' => Http::response(['success' => true, 'result' => ['image' => 'QUJD']])]);
+
+    $this->actingAs(User::factory()->accountManager()->create())
+        ->postJson('/api/ai/image', ['type' => 'instagram', 'title' => 'Spa paketi', 'brief' => 'Hafta içi'])
+        ->assertOk();
+
+    // FakeDrafter's image prompt carries the title and brief.
+    Http::assertSent(fn (Request $r) => str_contains($r['prompt'], 'Spa paketi') && str_contains($r['prompt'], 'Hafta içi')
+        && $r['width'] === 1024 && $r['height'] === 1024);
+});
+
+it('sends FLUX.2 models a multipart request', function () {
+    useCloudflare();
+    config(['ai.cloudflare.model' => '@cf/black-forest-labs/flux-2-dev']);
+    Http::fake(['api.cloudflare.com/*' => Http::response(['success' => true, 'result' => ['image' => 'QUJD']])]);
+
+    $this->actingAs(User::factory()->accountManager()->create())
+        ->postJson('/api/ai/image', ['type' => 'banner', 'prompt' => 'Spring terrace.'])
+        ->assertOk();
+
+    Http::assertSent(fn (Request $r) => $r->isMultipart() && str_contains($r->url(), 'flux-2-dev'));
 });
 
 it('maps cloudflare failures to ai_unavailable', function (Closure $fake) {
@@ -57,7 +83,7 @@ it('maps cloudflare failures to ai_unavailable', function (Closure $fake) {
     $fake();
 
     $this->actingAs(User::factory()->accountManager()->create())
-        ->postJson('/api/ai/image', ['type' => 'banner', 'title' => 'Kış'])
+        ->postJson('/api/ai/image', ['type' => 'banner', 'prompt' => 'Winter scene.'])
         ->assertStatus(503)
         ->assertJsonPath('code', 'ai_unavailable');
 })->with([
@@ -71,6 +97,6 @@ it('is unavailable when the token is missing', function () {
     useCloudflare(null);
 
     $this->actingAs(User::factory()->accountManager()->create())
-        ->postJson('/api/ai/image', ['type' => 'x', 'title' => 'Kış'])
+        ->postJson('/api/ai/image', ['type' => 'x', 'prompt' => 'Winter scene.'])
         ->assertStatus(503);
 });

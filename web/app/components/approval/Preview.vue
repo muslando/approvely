@@ -5,24 +5,30 @@ import type { ContentType } from '~/types/api'
  * The content in its channel's shape, so both sides see what is being approved.
  * Presentation only; the one network call is the optional AI preview image (never saved).
  */
-const props = defineProps<{ type: ContentType, title: string, body: string, customer?: string, due?: string, ai?: boolean }>()
+const props = defineProps<{
+  type: ContentType, title: string, body: string, customer?: string, due?: string
+  // AI image: shown to account managers only. `imagePrompt` is the "Görsel promptu" box; without it
+  // the API writes a scene prompt from title/brief/body. `stateKey` keeps the image across tab switches.
+  ai?: boolean, brief?: string, tone?: string | null, imagePrompt?: string, stateKey?: string
+}>()
 
 // AI image: preview only, never saved. A new channel needs a new image, so it resets on type change.
 const { request } = useApi()
-const image = ref<string | null>(null)
+const image = props.stateKey ? useState<string | null>(`ai-image:${props.stateKey}`, () => null) : ref<string | null>(null)
 const generating = ref(false)
-const canGenerate = computed(() => !!props.title.trim() || !!props.body.trim())
+const canGenerate = computed(() => [props.title, props.body, props.brief, props.imagePrompt].some(v => !!v?.trim()))
 watch(() => props.type, () => { image.value = null })
 
 async function generateImage() {
   generating.value = true
   try {
-    const result = await request<{ image: string }>('/api/ai/image', { method: 'POST', body: { type: props.type, title: props.title, body: props.body } })
+    const result = await request<{ image: string }>('/api/ai/image', { method: 'POST', body: { type: props.type, title: props.title, body: props.body, brief: props.brief, tone: props.tone, prompt: props.imagePrompt } })
     image.value = result.image
   }
   catch { /* useApi displays the request error */ }
   finally { generating.value = false }
 }
+defineExpose({ generate: generateImage })
 
 const TR: Record<string, string> = { ğ: 'g', ü: 'u', ş: 's', ı: 'i', ö: 'o', ç: 'c' }
 const handle = computed(() => (props.customer ?? 'musteri').toLocaleLowerCase('tr').replace(/[ğüşıöç]/g, c => TR[c]!).replace(/[^a-z0-9]+/g, '') || 'musteri')

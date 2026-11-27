@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Domain\Ai\ContentDrafter;
+use App\Domain\Ai\DraftRequest;
 use App\Domain\Ai\ImageGenerator;
 use App\Domain\Ai\ReviseRequest;
 use App\Enums\ContentStatus;
@@ -30,14 +31,23 @@ class AiController extends Controller
         return response()->json($this->drafter->draft($request->toDraftRequest())->toArray());
     }
 
-    /** Preview-only image: returned as a data URL, never stored. */
+    /**
+     * Preview-only image: returned as a data URL, never stored. Without a prompt from the
+     * editor, the drafter first writes a scene description (copy fed verbatim gets drawn as text).
+     */
     public function image(AiImageRequest $request): JsonResponse
     {
-        return response()->json(['image' => $this->images->generate(
-            ContentType::from($request->validated('type')),
-            $request->validated('title'),
-            $request->validated('body'),
-        )]);
+        $type = ContentType::from($request->validated('type'));
+        $prompt = trim((string) $request->validated('prompt')) ?: $this->drafter->draft(new DraftRequest(
+            type: $type,
+            brief: (string) $request->validated('brief'),
+            tone: $request->validated('tone'),
+            title: $request->validated('title'),
+            imagePrompt: true,
+            body: $request->validated('body'),
+        ))->body;
+
+        return response()->json(['image' => $this->images->generate($type, $prompt)]);
     }
 
     public function revise(AiReviseRequest $request, Content $content): JsonResponse

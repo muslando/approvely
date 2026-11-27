@@ -12,8 +12,12 @@ class AiImageRequest extends FormRequest
     {
         return [
             'type' => ['required', Rule::enum(ContentType::class)],
-            'title' => ['required_without:body', 'nullable', 'string', 'max:200'],
+            'title' => ['required_without_all:body,brief,prompt', 'nullable', 'string', 'max:200'],
             'body' => ['nullable', 'string', 'max:20000'],
+            'brief' => ['nullable', 'string', 'max:4000'],
+            'tone' => ['nullable', 'string', 'max:100'],
+            // The scene prompt from the "Görsel promptu" box, used as is when given.
+            'prompt' => ['nullable', 'string', 'max:2000'],
         ];
     }
 }

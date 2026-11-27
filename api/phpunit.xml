@@ -33,6 +33,7 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="AI_DRIVER" value="fake"/>
+        <env name="AI_IMAGE_DRIVER" value="fake"/>
         <env name="DEMO_PASSWORD" value="test-only-demo-password" force="true"/>
     </php>
 </phpunit>

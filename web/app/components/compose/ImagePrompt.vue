@@ -2,10 +2,12 @@
 import type { ContentType } from '~/types/api'
 
 const props = defineProps<{ type: ContentType, brief: string, body: string, title: string, tone?: string | null, note?: string | null }>()
+const emit = defineEmits<{ generate: [] }>()
 const { request } = useApi()
-const prompt = ref('')
+// Lives in the parent so the preview can generate from it, and it survives tab switches.
+const prompt = defineModel<string>({ default: '' })
 const loading = ref(false)
-const generated = ref(false)
+const generated = ref(!!prompt.value)
 
 const providers = [
   { name: 'ChatGPT', icon: 'i-hugeicons-chat-gpt', url: 'https://chatgpt.com/?q=' },
@@ -38,6 +40,9 @@ async function generate() {
     <template v-if="generated">
       <UTextarea v-model="prompt" aria-label="Görsel promptu" class="w-full" :rows="5" />
       <div class="flex flex-wrap gap-2">
+        <UButton icon="i-hugeicons-image-01" :disabled="!prompt.trim() || loading" class="h-8" @click="emit('generate')">
+          Burada oluştur
+        </UButton>
         <UButton
           v-for="provider in providers"
           :key="provider.name"

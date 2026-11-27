@@ -37,6 +37,15 @@ const suggestion = ref<{ body: string, label: string } | null>(null)
 const busy = ref<string | null>(null)
 const justApprovedId = ref<number | null>(null)
 const notesPanel = ref<{ focusGeneral: () => void }>()
+const imagePrompt = ref('')
+const preview = ref<{ generate: () => Promise<void> }>()
+
+/** "Burada oluştur" in the prompt box: show the preview and generate there. */
+async function generateInPreview() {
+  tab.value = 'preview'
+  await nextTick()
+  preview.value?.generate()
+}
 
 function resetLocal() {
   const c = content.value
@@ -47,7 +56,7 @@ function resetLocal() {
   body.value = c.body ?? ''
   brief.value = c.brief ?? ''
 }
-watch(() => props.id, () => { justApprovedId.value = null; notes.value = []; general.value = ''; tab.value = 'text' })
+watch(() => props.id, () => { justApprovedId.value = null; notes.value = []; general.value = ''; imagePrompt.value = ''; tab.value = 'text' })
 
 // ---- derived
 const canEdit = computed(() => isAm.value && !!content.value?.is_editable)
@@ -298,7 +307,12 @@ async function remove() {
             :body="editing ? body : (content.body ?? '')"
             :customer="content.customer?.name"
             :due="content.due_date"
+            ref="preview"
             :ai="isAm"
+            :brief="brief"
+            :tone="content.tone"
+            :image-prompt="imagePrompt"
+            :state-key="`content-${content.id}`"
           />
           <div v-else-if="editing" class="space-y-3">
             <div v-if="content.status === 'draft'" class="flex items-end gap-2">
@@ -308,7 +322,7 @@ async function remove() {
               <UButton variant="outline" icon="i-hugeicons-ai-magic" :disabled="!brief.trim()" :loading="busy === 'ai-draft'" @click="ai('draft')">AI ile yaz</UButton>
             </div>
             <UTextarea v-model="body" :rows="10" autoresize class="w-full" :ui="{ base: 'text-[15px] leading-[1.7]' }" placeholder="İçerik metni…" />
-            <ComposeImagePrompt :key="content.id" :type="content.type" :brief="brief" :body="body" :title="info.title" :tone="content.tone" :note="lastRevision?.note" />
+            <ComposeImagePrompt :key="content.id" :type="content.type" :brief="brief" :body="body" :title="info.title" :tone="content.tone" :note="lastRevision?.note" v-model="imagePrompt" @generate="generateInPreview" />
             <div class="flex justify-end gap-2">
               <UButton variant="ghost" @click="resetLocal">Vazgeç</UButton>
               <UButton :loading="busy === 'save'" @click="save().then(ok => ok && (editing = false))">Kaydet</UButton>

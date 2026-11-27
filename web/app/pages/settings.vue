@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { User } from '~/types/api'
 import { apiErrorMessage } from '~/composables/useApi'
+const { logout } = useSanctumAuth()
 
 useHead({ title: 'Ayarlar · Approvely' })
 const user = useSanctumUser<User>()
@@ -56,6 +57,9 @@ async function save() {
           <UButton type="submit" :loading="saving">Değişiklikleri kaydet</UButton>
         </form>
       </BaseCard>
+
+      <!-- Mobile: the sidebar's account menu is gone, so sign-out lives here (the client's "Profil" tab). -->
+      <UButton variant="outline" color="error" size="xl" block icon="i-hugeicons-logout-03" class="max-w-xl lg:hidden" @click="logout()">Çıkış yap</UButton>
     </template>
   </UDashboardPanel>
 </template>

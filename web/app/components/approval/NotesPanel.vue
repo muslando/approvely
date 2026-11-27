@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AnchoredNote } from '~/utils/revisionNote'
+const mobile = useIsMobile()
 
 /**
  * Client's revision request: passage-anchored notes + an optional general note.
@@ -38,12 +39,12 @@ defineExpose({ focusGeneral: () => generalBox.value?.textareaRef?.focus() })
             <q class="line-clamp-2 flex-1 text-[12.5px] text-muted italic">{{ n.quote }}</q>
             <UButton icon="i-hugeicons-cancel-01" variant="ghost" size="xs" square aria-label="Notu kaldır" class="-mt-1 -mr-1" @click="notes = notes.filter(x => x.id !== n.id)" />
           </div>
-          <UTextarea v-model="n.note" :rows="1" autoresize placeholder="Ne değişmeli?" class="mt-1.5 w-full" />
+          <UTextarea v-model="n.note" :rows="mobile ? 2 : 1" autoresize placeholder="Ne değişmeli?" class="mt-1.5 w-full" />
         </div>
       </li>
     </ol>
 
-    <UTextarea ref="generalBox" v-model="general" :rows="2" autoresize placeholder="Genel not ekle (isteğe bağlı)…" class="mt-3 w-full" />
+    <UTextarea ref="generalBox" v-model="general" :rows="mobile ? 4 : 2" autoresize placeholder="Genel not ekle (isteğe bağlı)…" class="mt-3 w-full" />
     <p v-if="tooLong" class="mt-2 text-xs text-late">Not {{ NOTE_LIMIT }} karakteri aşıyor; kısaltın.</p>
 
     <UButton

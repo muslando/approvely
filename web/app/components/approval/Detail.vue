@@ -382,7 +382,7 @@ async function remove() {
         v-for="a in actions"
         :key="a.action"
         size="xl"
-        class="flex-1"
+        class="h-12 flex-1"
         :variant="ACTION_LABELS[a.action]?.variant ?? 'solid'"
         :icon="ACTION_LABELS[a.action]?.icon"
         :loading="busy === a.action"

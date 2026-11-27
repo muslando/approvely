@@ -11,6 +11,15 @@ const { request } = useApi()
 const isAm = computed(() => user.value?.role === 'account_manager')
 const sidebarOpen = ref(false)
 const mobile = useIsMobile()
+const route = useRoute()
+const router = useRouter()
+// Content detail and the compose form are "pushed" screens on mobile: back returns to where you came from,
+// or to the contents list when the page was opened directly (shared link, reload).
+const backTarget = computed(() => (/^\/contents\/(\d+|new)$/.test(route.path) ? { label: 'Geri', fallback: '/contents' } : null))
+function goBack() {
+  if (window.history.state?.back) router.back()
+  else navigateTo(backTarget.value?.fallback ?? '/')
+}
 const sidebarCollapsed = ref(false)
 
 // ⌘K: jump to a page or a content. No visible chrome; keyboard only.
@@ -82,8 +91,17 @@ defineShortcuts({
 
     <div class="flex min-w-0 flex-1 flex-col max-lg:pb-(--tabbar-space)">
       <!-- Mobile nav bar: brand + search. Navigation itself lives in the bottom tab bar. -->
-      <div class="flex h-[52px] shrink-0 items-center gap-2.5 bg-white px-5 pt-[env(safe-area-inset-top)] lg:hidden">
-        <NuxtLink :to="isAm ? '/' : '/review'" class="flex h-11 items-center gap-2.5">
+      <div class="flex h-[52px] shrink-0 items-center gap-2.5 border-b border-line bg-white px-5 pt-[env(safe-area-inset-top)] lg:hidden">
+        <!-- Pushed screens (a content, the compose form) get a back button instead of the brand. -->
+        <button
+          v-if="backTarget"
+          type="button"
+          class="-ml-2.5 flex h-11 items-center gap-1 rounded-full pr-3 pl-1.5 text-[16px] font-medium text-ink transition-colors active:bg-side"
+          @click="goBack"
+        >
+          <UIcon name="i-hugeicons-arrow-left-01" class="size-6" />{{ backTarget.label }}
+        </button>
+        <NuxtLink v-else :to="isAm ? '/' : '/review'" class="flex h-11 items-center gap-2.5">
           <BaseLogo :size="26" />
           <span class="text-[15px] font-semibold text-ink">Approvely</span>
         </NuxtLink>

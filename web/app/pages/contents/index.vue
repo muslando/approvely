@@ -96,6 +96,7 @@ const typeModel = computed({ get: () => types.value, set: (v: ContentType[]) => 
 const viewModel = computed({ get: () => view.value, set: v => set({ view: v === 'board' ? 'board' : undefined }) })
 const mobile = useIsMobile()
 const filterSheet = ref(false)
+watch(mobile, m => { if (!m) filterSheet.value = false })
 // Mobile shows the list only; a board link opened on a phone falls back to it.
 const view = computed<'list' | 'board'>(() => (q('view') === 'board' && !mobile.value ? 'board' : 'list'))
 const activeFilters = computed(() => [customerId.value, assignee.value, types.value.length, mine.value].filter(Boolean).length)
@@ -142,8 +143,8 @@ const filtered = computed(() => !!(customerId.value || assignee.value || types.v
               />
             </div>
             <div class="flex gap-3 border-t border-line-2 px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
-              <UButton variant="outline" size="xl" class="flex-1" :disabled="!activeFilters" @click="router.replace({ query: status ? { status } : {} })">Temizle</UButton>
-              <UButton size="xl" class="flex-1" @click="filterSheet = false">{{ rows.length }} içeriği göster</UButton>
+              <UButton variant="outline" size="xl" class="h-12 flex-1" :disabled="!activeFilters" @click="router.replace({ query: status ? { status } : {} })">Temizle</UButton>
+              <UButton size="xl" class="h-12 flex-1" @click="filterSheet = false">{{ rows.length }} içeriği göster</UButton>
             </div>
           </div>
         </template>

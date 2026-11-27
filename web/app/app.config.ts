@@ -10,7 +10,7 @@
  */
 // Literal class strings (not built at runtime) so Tailwind's scanner picks them up.
 const menuTheme = {
-  slots: { item: 'items-center before:rounded-[8px]' },
+  slots: { item: 'items-center before:rounded-[8px] max-lg:min-h-11' },
   variants: {
     size: { md: { itemLeadingIcon: 'size-4' }, lg: { itemLeadingIcon: 'size-[18px]' } },
     active: { false: { itemLeadingIcon: 'text-muted group-data-highlighted:text-muted group-data-[state=open]:text-muted' } },

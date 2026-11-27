@@ -10,7 +10,7 @@ const notes = defineModel<AnchoredNote[]>('notes', { default: () => [] })
 const emit = defineEmits<{ added: [id: number] }>()
 
 const root = ref<HTMLElement>()
-const pending = ref<{ quote: string, x: number, y: number } | null>(null)
+const pending = ref<{ quote: string, x: number, y: number, below?: boolean } | null>(null)
 
 // Plain / highlighted segments (first occurrence of each quote; overlaps keep the first).
 const segments = computed(() => {
@@ -40,8 +40,21 @@ function onSelect() {
   }
   const r = sel.getRangeAt(0).getBoundingClientRect()
   const box = root.value.getBoundingClientRect()
-  pending.value = { quote, x: r.left - box.left + r.width / 2, y: r.top - box.top }
+  // Touch: the OS callout sits above the selection, so the button goes below it.
+  pending.value = touch
+    ? { quote, x: Math.min(Math.max(r.left - box.left + r.width / 2, 70), box.width - 70), y: r.bottom - box.top, below: true }
+    : { quote, x: r.left - box.left + r.width / 2, y: r.top - box.top }
 }
+
+// Long-press selection on phones fires no mouseup/keyup; follow selectionchange there (debounced).
+let touch = false
+let timer: ReturnType<typeof setTimeout> | undefined
+const onSelectionChange = () => { clearTimeout(timer); timer = setTimeout(onSelect, 250) }
+onMounted(() => {
+  touch = window.matchMedia('(pointer: coarse)').matches
+  if (touch) document.addEventListener('selectionchange', onSelectionChange)
+})
+onBeforeUnmount(() => { clearTimeout(timer); document.removeEventListener('selectionchange', onSelectionChange) })
 
 function addNote() {
   if (!pending.value) return
@@ -65,7 +78,8 @@ function addNote() {
     <button
       v-if="pending"
       type="button"
-      class="absolute z-20 inline-flex h-8 -translate-x-1/2 -translate-y-[calc(100%+8px)] items-center gap-1.5 rounded-[9px] bg-ink px-2.5 text-xs font-medium whitespace-nowrap text-white shadow-[0_6px_16px_-6px_rgb(0_0_0/0.4)]"
+      class="absolute z-20 inline-flex h-8 -translate-x-1/2 items-center gap-1.5 rounded-[9px] bg-ink px-2.5 text-xs font-medium whitespace-nowrap text-white shadow-[0_6px_16px_-6px_rgb(0_0_0/0.4)] max-lg:h-11 max-lg:rounded-[12px] max-lg:px-4 max-lg:text-[15px]"
+      :class="pending.below ? 'translate-y-3' : '-translate-y-[calc(100%+8px)]'"
       :style="{ left: `${pending.x}px`, top: `${pending.y}px` }"
       @mousedown.prevent
       @click="addNote"

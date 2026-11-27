@@ -8,6 +8,8 @@ const route = useRoute()
 const { myTurn, awaiting, refresh } = useNavCounts()
 const moreOpen = ref(false)
 const mobile = useIsMobile()
+// Resolved here, not in the template: a template `resolveComponent('NuxtLink')` renders a literal <nuxtlink> tag.
+const NuxtLink = resolveComponent('NuxtLink')
 
 // The sidebar (which normally loads the counts) is a closed drawer on mobile, so the tab bar loads them too.
 // Same callOnce key as ShellSidebar: one request either way.
@@ -26,12 +28,12 @@ function active(t: MobileTab) {
 <template>
   <nav
     class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
-    aria-label="Ana menü"
+    aria-label="Sekmeler"
   >
     <ul class="flex h-14">
       <li v-for="t in tabs" :key="t.label" class="flex-1">
         <component
-          :is="t.to ? resolveComponent('NuxtLink') : 'button'"
+          :is="t.to ? NuxtLink : 'button'"
           :to="t.to"
           :type="t.to ? undefined : 'button'"
           class="relative flex h-full w-full flex-col items-center justify-center gap-1 transition-colors duration-150 active:bg-side"

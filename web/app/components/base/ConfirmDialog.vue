@@ -34,8 +34,8 @@ const mobile = useIsMobile()
         <h2 class="mt-4 text-[18px] font-semibold text-ink">{{ title }}</h2>
         <p v-if="description" class="mt-1.5 text-[15px] leading-relaxed text-pretty text-muted">{{ description }}</p>
         <div class="mt-6 flex flex-col gap-2.5">
-          <UButton size="xl" block :color="tone === 'danger' ? 'error' : 'neutral'" @click="emit('close', true)">{{ confirmLabel }}</UButton>
-          <UButton size="xl" block variant="outline" @click="emit('close', false)">Vazgeç</UButton>
+          <UButton size="xl" block class="h-12" :color="tone === 'danger' ? 'error' : 'neutral'" @click="emit('close', true)">{{ confirmLabel }}</UButton>
+          <UButton size="xl" block class="h-12" variant="outline" @click="emit('close', false)">Vazgeç</UButton>
         </div>
       </div>
     </template>

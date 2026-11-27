@@ -3,6 +3,8 @@
 export type OptionRow = { label: string, checked?: boolean, onSelect: () => void }
 defineProps<{ title: string, groups: OptionRow[][] }>()
 const open = defineModel<boolean>('open', { default: false })
+const mobile = useIsMobile()
+watch(mobile, m => { if (!m) open.value = false })
 </script>
 
 <template>

@@ -3,7 +3,6 @@ import type { FetchError } from 'ofetch'
 import type { ContentDetail, ContentType, Customer, DraftImage, NamedRef, User } from '~/types/api'
 import type { ApiErrorBody } from '~/composables/useApi'
 import { apiErrorMessage } from '~/composables/useApi'
-const mobile = useIsMobile()
 
 /**
  * New content (create only; editing lives in ApprovalDetail). Live channel
@@ -164,17 +163,22 @@ async function save(andSubmit: boolean) {
         </UFormField>
       </div>
 
-      <!-- Mobile: pinned save bar above the tab bar, thumb-sized; "Vazgeç" is the tab bar itself.
-           Negative bottom = the panel body's bottom padding, which sticky positioning otherwise keeps clear. -->
-      <div class="flex flex-wrap items-center justify-end gap-2 border-t border-line-2 pt-5 max-lg:sticky max-lg:-bottom-8 max-sm:-mx-5 sm:max-lg:-bottom-12 sm:max-lg:-mx-8 sm:max-lg:px-8 max-lg:z-10 max-lg:flex-nowrap max-lg:gap-3 max-lg:bg-white/95 max-lg:px-5 max-lg:py-3 max-lg:backdrop-blur-md">
-        <UButton variant="ghost" to="/contents" class="max-lg:hidden">Vazgeç</UButton>
-        <UButton variant="outline" type="submit" :size="mobile ? 'xl' : 'md'" class="max-lg:flex-1" :loading="busy === 'draft'" :disabled="!!busy">Taslak kaydet</UButton>
-        <UButton icon="i-hugeicons-sent" :size="mobile ? 'xl' : 'md'" class="max-lg:flex-[1.4]" :loading="busy === 'submit'" :disabled="!!busy" @click="save(true)">{{ mobile ? 'Onaya gönder' : 'Kaydet ve onaya gönder' }}</UButton>
+      <div class="flex flex-wrap items-center justify-end gap-2 border-t border-line-2 pt-5 max-lg:hidden">
+        <UButton variant="ghost" to="/contents">Vazgeç</UButton>
+        <UButton variant="outline" type="submit" :loading="busy === 'draft'" :disabled="!!busy">Taslak kaydet</UButton>
+        <UButton icon="i-hugeicons-sent" :loading="busy === 'submit'" :disabled="!!busy" @click="save(true)">Kaydet ve onaya gönder</UButton>
       </div>
     </div>
 
     <BaseCard class="xl:sticky xl:top-0" title="Önizleme" :meta="channel(state.type).label">
       <ApprovalPreview :type="state.type" :title="state.title" :body="state.body" :customer="customerName" :due="state.due_date" ai :brief="state.brief" :tone="state.tone" :image-prompt="imagePrompt" ref="preview" v-model:draft-image="draftImage" />
     </BaseCard>
+
+    <!-- Mobile: save bar pinned above the tab bar for the whole form (last grid child, so it outlives the preview too);
+         "Vazgeç" is the back button. Negative bottom = the panel body's bottom padding, which sticky otherwise keeps clear. -->
+    <div class="sticky -bottom-8 z-10 -mx-5 -mt-4 flex gap-3 border-t border-line-2 bg-white/95 px-5 py-3 backdrop-blur-md sm:-bottom-12 sm:-mx-8 sm:px-8 lg:hidden">
+      <UButton variant="outline" type="submit" size="xl" class="h-12 flex-1" :loading="busy === 'draft'" :disabled="!!busy">Taslak kaydet</UButton>
+      <UButton icon="i-hugeicons-sent" size="xl" class="h-12 flex-[1.4]" :loading="busy === 'submit'" :disabled="!!busy" @click="save(true)">Onaya gönder</UButton>
+    </div>
   </form>
 </template>

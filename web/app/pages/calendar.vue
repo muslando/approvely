@@ -13,7 +13,8 @@ const { request } = useApi()
 const weekdays = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar']
 const today = istanbulDate(new Date())
 const mobile = useIsMobile()
-const isAm = computed(() => useSanctumUser<User>().value?.role === 'account_manager')
+const user = useSanctumUser<User>()
+const isAm = computed(() => user.value?.role === 'account_manager')
 // Mobile always shows the month grid + day agenda; a week link opened on a phone falls back to it.
 const view = computed<'month' | 'week'>(() => (route.query.view === 'week' && !mobile.value ? 'week' : 'month'))
 const month = computed(() => (/^\d{4}-\d{2}$/.test(String(route.query.m)) ? String(route.query.m) : today.slice(0, 7)))

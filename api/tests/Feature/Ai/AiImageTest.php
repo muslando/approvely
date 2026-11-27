@@ -78,7 +78,7 @@ it('sends the default FLUX.2 model a multipart request', function () {
         ->postJson('/api/ai/image', ['type' => 'banner', 'prompt' => 'Spring terrace.'])
         ->assertOk();
 
-    Http::assertSent(fn (Request $r) => $r->isMultipart() && str_contains($r->url(), 'flux-2-klein-9b'));
+    Http::assertSent(fn (Request $r) => $r->isMultipart() && str_contains($r->url(), 'flux-2-klein-4b'));
 });
 
 it('maps cloudflare failures to ai_unavailable', function (Closure $fake) {

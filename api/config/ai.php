@@ -13,7 +13,7 @@ return [
     'cloudflare' => [
         'account_id' => env('CLOUDFLARE_ACCOUNT_ID'),
         'token' => env('CLOUDFLARE_API_TOKEN'),
-        'model' => env('CLOUDFLARE_IMAGE_MODEL', '@cf/black-forest-labs/flux-2-klein-9b'),
+        'model' => env('CLOUDFLARE_IMAGE_MODEL', '@cf/black-forest-labs/flux-2-klein-4b'),
         'timeout' => (int) env('CLOUDFLARE_TIMEOUT', 60),
     ],
 

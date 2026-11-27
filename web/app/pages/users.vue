@@ -147,7 +147,7 @@ const joined = (iso: string) => new Intl.DateTimeFormat('tr-TR', { month: 'long'
           <BaseEmpty icon="i-hugeicons-user-search-01" title="Kullanıcı bulunamadı" description="Aramayı ya da rol filtresini değiştirin." />
         </BaseCard>
 
-        <section v-for="g in groups" :key="g.role" class="space-y-2.5">
+        <section v-for="g in groups" :key="g.role" class="space-y-2.5 max-lg:space-y-3">
           <h2 class="flex items-baseline gap-2 px-1 text-[13px] font-semibold text-ink">
             {{ g.title }}<span class="font-normal text-muted tabular-nums">{{ g.rows.length }}</span>
           </h2>

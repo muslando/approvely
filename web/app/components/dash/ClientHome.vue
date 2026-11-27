@@ -37,7 +37,7 @@ const lateCount = computed(() => (data.value?.awaiting ?? []).filter(c => c.is_o
           <UButton v-if="waiting" to="/review" size="xl" trailing-icon="i-hugeicons-arrow-right-02" class="max-lg:h-12 max-lg:w-full">İncelemeye başla</UButton>
         </section>
 
-        <div class="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        <div class="grid grid-cols-2 gap-3.5 max-lg:gap-4 lg:grid-cols-4">
           <BaseStat label="Onayını bekleyen" :value="data.kpis.in_review" />
           <BaseStat label="Ajansta düzeltiliyor" :value="data.kpis.revision_requested" />
           <BaseStat label="Onayladığın" :value="data.kpis.approved" />

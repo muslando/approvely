@@ -11,7 +11,8 @@ const mine = (c: Content) => !!me.value && me.value.role === 'account_manager' &
 </script>
 
 <template>
-  <ul class="space-y-2.5">
+  <!-- Mobile: same 16px rhythm as every other card stack -->
+  <ul class="space-y-2.5 max-lg:space-y-4">
     <li v-for="c in items" :key="c.id">
       <NuxtLink
         :to="`/contents/${c.id}`"

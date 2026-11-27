@@ -139,17 +139,19 @@ defineShortcuts({ arrowleft: () => step(-1), arrowright: () => step(1) })
           <li v-for="(m, i) in items" :key="m.id">
             <button
               type="button"
-              class="group block w-full overflow-hidden rounded-[14px] bg-white text-left ring-1 ring-line transition-shadow hover:ring-stone-300 focus-visible:outline-2 focus-visible:outline-ink"
+              class="group isolate block w-full overflow-hidden rounded-[14px] bg-white text-left ring-1 ring-line transition-shadow hover:ring-stone-300 focus-visible:outline-2 focus-visible:outline-ink"
               :aria-label="`${m.content.title} görselini aç`"
               @click="openIndex = i"
             >
+              <!-- will-change keeps the image on its own layer: without it the browser promotes it when the
+                   hover starts and drops it when it ends, and that 1px re-raster reads as a stutter -->
               <span class="block aspect-[4/3] overflow-hidden bg-thead">
                 <img
                   :src="backendUrl(m.url)!"
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  class="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02] motion-reduce:transition-none"
+                  class="size-full object-cover transition-transform duration-300 ease-out will-change-transform group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                 >
               </span>
               <span class="block px-3.5 pt-3 pb-3.5 max-sm:px-3 max-sm:pt-2.5 max-sm:pb-3">

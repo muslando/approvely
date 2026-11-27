@@ -30,11 +30,25 @@ const clearOrCloseSearch = () => {
   if (searchTerm.value) searchTerm.value = ''
   else searchOpen.value = false
 }
-const { data: searchContents } = useAsyncData(
+// Loaded the first time the palette opens, not on every app load (100 rows is a heavy request).
+const { data: searchContents, execute: loadSearch } = useAsyncData(
   'search-contents',
   () => request<Paginated<Content>>('/api/contents', { query: { per_page: 100 } }),
-  { server: false, lazy: true },
+  { server: false, lazy: true, immediate: false },
 )
+watch(searchOpen, (open) => { if (open && !searchContents.value) loadSearch() })
+
+// Sidebar counters change when someone else acts. Refresh them when the tab regains
+// focus (at most every 30 s) instead of on every route change.
+const nav = useNavCounts()
+let countsAt = Date.now()
+function onVisible() {
+  if (document.visibilityState !== 'visible' || Date.now() - countsAt < 30_000) return
+  countsAt = Date.now()
+  nav.refresh().catch(() => {})
+}
+onMounted(() => document.addEventListener('visibilitychange', onVisible))
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible))
 const pages = computed(() => isAm.value
   ? [
       { label: 'Özet', to: '/', icon: 'i-hugeicons-dashboard-square-02' },

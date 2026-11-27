@@ -15,8 +15,8 @@ const { myTurn, awaiting, customers, refresh } = useNavCounts()
 
 // Fetch during SSR so the first paint already has the counts and customers;
 // keyed per user so a re-login in the same tab loads fresh data.
+// Later refreshes: after a transition (callers run refresh()) and when the tab regains focus (default layout).
 await callOnce(`nav-counts-${user.value?.id ?? 0}`, () => refresh().catch(() => {}))
-watch(() => route.fullPath, () => refresh())
 
 type Item = { label: string, icon: string, to: string, count?: number, hot?: boolean, exact?: boolean }
 type Group = { label: string, items: Item[] }

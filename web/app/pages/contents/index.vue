@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Content, ContentType, Customer, NamedRef, Paginated, Status, User } from '~/types/api'
+import type { Content, ContentType, Paginated, Status, User } from '~/types/api'
 
 /**
  * Contents (icerikler-v6): list with status tabs or a status board.
@@ -38,8 +38,10 @@ watch(search, (v) => {
 watch(() => route.query.q, v => { if ((v ?? '') !== search.value.trim()) search.value = (v as string) ?? '' })
 
 // One request without the status filter: rows for every tab + the tab counts.
-// The three requests are independent: start them together, not one after another.
-const [{ data, status: loadStatus, refresh }, { data: customers }, { data: managers }] = await Promise.all([useAsyncData(
+// Filter options come from the session-wide lists (loaded once); the content list loads alongside them.
+const { items: customers, load: loadCustomers } = useCustomers()
+const { items: managers, load: loadManagers } = useAccountManagers()
+const [{ data, status: loadStatus, refresh }] = await Promise.all([useAsyncData(
   'contents-index',
   () => request<Paginated<Content>>('/api/contents', {
     query: {
@@ -52,12 +54,7 @@ const [{ data, status: loadStatus, refresh }, { data: customers }, { data: manag
     },
   }),
   { watch: [customerId, assignee, typeQuery, () => route.query.q, mine] },
-), useAsyncData('contents-customers', async () => {
-  if (!isAm.value) return [] as Customer[]
-  const res = await request<Customer[] | { data: Customer[] }>('/api/customers')
-  return Array.isArray(res) ? res : res.data
-}), useAsyncData('contents-managers', () =>
-  isAm.value ? request<NamedRef[]>('/api/account-managers') : Promise.resolve([] as NamedRef[]))])
+), isAm.value ? loadCustomers() : null, isAm.value ? loadManagers() : null])
 
 const all = computed(() => data.value?.data ?? [])
 const statuses = computed(() => STATUS_ORDER.filter(s => isAm.value || s !== 'draft'))

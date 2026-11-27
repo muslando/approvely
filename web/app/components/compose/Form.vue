@@ -16,13 +16,9 @@ const { request } = useApi()
 const toast = useToast()
 const nav = useNavCounts()
 
-const [{ data: customers }, { data: managers }] = await Promise.all([
-  useAsyncData('compose-customers', async () => {
-    const res = await request<Customer[] | { data: Customer[] }>('/api/customers')
-    return (Array.isArray(res) ? res : res.data).map(c => ({ id: c.id, name: c.name }))
-  }),
-  useAsyncData('managers-options', () => request<NamedRef[]>('/api/account-managers')),
-])
+const { items: customers, load: loadCustomers } = useCustomers()
+const { items: managers, load: loadManagers } = useAccountManagers()
+await Promise.all([loadCustomers(), loadManagers()])
 
 const inAWeek = istanbulDate(new Date(Date.now() + 7 * 86_400_000))
 const state = reactive({

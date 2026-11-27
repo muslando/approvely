@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AmDashboard, Customer, NamedRef, StatusCounts, User } from '~/types/api'
+import type { AmDashboard, Customer, StatusCounts, User } from '~/types/api'
 import { apiErrorMessage } from '~/composables/useApi'
 const mobile = useIsMobile()
 
@@ -15,14 +15,13 @@ const { request } = useApi()
 const toast = useToast()
 const nav = useNavCounts()
 
-// Independent requests: run them in parallel.
-const [{ data: customers, refresh }, { data: dash, refresh: refreshDash }, { data: managers }] = await Promise.all([
-  useAsyncData('customers', async () => {
-    const res = await request<Customer[] | { data: Customer[] }>('/api/customers')
-    return Array.isArray(res) ? res : res.data
-  }),
+// The customer and manager lists are shared session-wide; only the counts are page-specific.
+const { items: customers, load: loadCustomers, refresh } = useCustomers()
+const { items: managers, load: loadManagers } = useAccountManagers()
+const [{ data: dash, refresh: refreshDash }] = await Promise.all([
   useAsyncData('customers-counts', () => request<AmDashboard>('/api/dashboard', { query: { scope: 'all' } })),
-  useAsyncData('managers-options', () => request<NamedRef[]>('/api/account-managers')),
+  loadCustomers(),
+  loadManagers(),
 ])
 const managerItems = computed(() => (managers.value ?? []).map(m => ({ label: m.name, value: m.id })))
 

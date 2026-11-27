@@ -7,14 +7,12 @@ const user = useSanctumUser<User>()
 const route = useRoute()
 const { myTurn, awaiting, refresh } = useNavCounts()
 const moreOpen = ref(false)
-const mobile = useIsMobile()
 // Resolved here, not in the template: a template `resolveComponent('NuxtLink')` renders a literal <nuxtlink> tag.
 const NuxtLink = resolveComponent('NuxtLink')
 
 // The sidebar (which normally loads the counts) is a closed drawer on mobile, so the tab bar loads them too.
 // Same callOnce key as ShellSidebar: one request either way.
 await callOnce(`nav-counts-${user.value?.id ?? 0}`, () => refresh().catch(() => {}))
-watch(() => route.fullPath, () => { if (mobile.value) refresh().catch(() => {}) })
 
 const tabs = computed(() => mobileTabs(user.value?.role === 'client' ? 'client' : 'account_manager', { myTurn: myTurn.value, awaiting: awaiting.value }))
 const morePaths = ['/media', '/customers', '/users', '/activity', '/settings']

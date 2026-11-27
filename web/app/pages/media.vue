@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ContentType, Customer, MediaItem, Paginated, User } from '~/types/api'
+import type { ContentType, MediaItem, Paginated, User } from '~/types/api'
 import { backendUrl } from '~/utils/backend'
 
 /**
@@ -45,16 +45,13 @@ const fetchPage = (page: number) => request<Paginated<MediaItem>>('/api/media', 
 })
 
 // First page via useAsyncData (SSR + filter watching); "Daha fazla" appends the next pages.
-// Gallery page and customer filter options load in parallel.
-const [{ data, status: loadStatus }, { data: customers }] = await Promise.all([
+// Gallery page loads alongside the session-wide customer filter options.
+const { items: customers, load: loadCustomers } = useCustomers()
+const [{ data, status: loadStatus }] = await Promise.all([
   useAsyncData('media-index', () => fetchPage(1), {
     watch: [customerId, () => route.query.type, () => route.query.q],
   }),
-  useAsyncData('media-customers', async () => {
-    if (!isAm.value) return [] as Customer[]
-    const res = await request<Customer[] | { data: Customer[] }>('/api/customers')
-    return Array.isArray(res) ? res : res.data
-  }),
+  isAm.value ? loadCustomers() : null,
 ])
 const extra = ref<MediaItem[]>([])
 const lastPage = ref<Paginated<MediaItem>['meta'] | null>(null)

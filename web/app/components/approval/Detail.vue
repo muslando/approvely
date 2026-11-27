@@ -21,8 +21,9 @@ const { data: content, error, refresh, status: loadStatus } = await useAsyncData
   () => request<ContentDetail>(`/api/contents/${props.id}`),
 )
 const dimmed = useSlowPending(loadStatus)
-const { data: managers } = useAsyncData('managers-options', () =>
-  isAm.value ? request<NamedRef[]>('/api/account-managers') : Promise.resolve([] as NamedRef[]), { lazy: true, server: false })
+// Assignee options: the session-wide list, loaded without blocking the page.
+const { items: managers, load: loadManagers } = useAccountManagers()
+if (isAm.value) onMounted(() => { loadManagers().catch(() => {}) })
 
 // ---- local state, reset whenever we switch content
 const tab = ref<'text' | 'preview'>('text')

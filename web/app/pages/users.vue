@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Customer, Role, TeamMember, User } from '~/types/api'
+import type { Role, TeamMember, User } from '~/types/api'
 import { apiErrorMessage } from '~/composables/useApi'
 const mobile = useIsMobile()
 
@@ -13,16 +13,14 @@ if (user.value?.role !== 'account_manager') {
 
 const { request } = useApi()
 const toast = useToast()
-// Team list and the customer options for the form load in parallel.
-const [{ data: users, refresh }, { data: customers }] = await Promise.all([
+// Team list loads alongside the session-wide customer options for the form.
+const { items: customers, load: loadCustomers } = useCustomers()
+const [{ data: users, refresh }] = await Promise.all([
   useAsyncData('users', async () => {
     const res = await request<TeamMember[] | { data: TeamMember[] }>('/api/users')
     return Array.isArray(res) ? res : res.data
   }),
-  useAsyncData('users-customer-options', async () => {
-    const res = await request<Customer[] | { data: Customer[] }>('/api/customers')
-    return Array.isArray(res) ? res : res.data
-  }),
+  loadCustomers(),
 ])
 
 type Filter = 'all' | Role

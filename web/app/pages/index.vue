@@ -47,12 +47,12 @@ const summary = computed(() => {
 })
 
 const PERIOD_LABEL: Record<Period, string> = { week: 'bu hafta', month: 'bu ay', quarter: 'bu çeyrek' }
-const filterLabel = computed(() => customerName.value ?? (scope.value === 'mine' ? 'Benim' : 'Tüm ajans'))
+const filterLabel = computed(() => customerName.value ?? (scope.value === 'mine' ? 'Bana atananlar' : 'Tüm ajans'))
 // Check sits on the trailing side (checkbox items) so labels never shift when the selection changes.
 const pick = (label: string, checked: boolean, onSelect: () => void) => ({ type: 'checkbox' as const, label, checked, onSelect })
 const filterItems = computed(() => [
   [
-    pick('Benim', scope.value === 'mine' && !customerId.value, () => { scope.value = 'mine'; customerId.value = null }),
+    pick('Bana atananlar', scope.value === 'mine' && !customerId.value, () => { scope.value = 'mine'; customerId.value = null }),
     pick('Tüm ajans', scope.value === 'all' && !customerId.value, () => { scope.value = 'all'; customerId.value = null }),
   ],
   nav.customers.value.map(c => pick(c.name, customerId.value === c.id, () => { scope.value = 'all'; customerId.value = c.id })),
@@ -134,7 +134,7 @@ const filterItems = computed(() => [
             <BaseCard title="Bu hafta teslim" meta="Pzt – Paz">
               <DashDueBars :days="d.due_by_day" />
             </BaseCard>
-            <BaseCard title="Müşteri bazında" meta="durum dağılımı" class="flex flex-col">
+            <BaseCard title="Müşteri bazında" :meta="scope === 'mine' && !customerId ? 'sana atanan içerikler' : 'durum dağılımı'" class="flex flex-col">
               <DashCustomerStacks v-if="d.by_customer.length" :rows="d.by_customer" />
               <BaseEmpty v-else compact icon="i-hugeicons-building-03" title="Henüz içerik yok" class="my-auto" />
             </BaseCard>

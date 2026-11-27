@@ -36,7 +36,7 @@ Tarayıcı yalnızca Nuxt origin'iyle konuşur; Laravel'e Nuxt sunucusu üzerind
 ```
 api/   Laravel API — app/Domain/Approval (onay akışı), app/Domain/Ai (AI katmanı), tests/
 web/   Nuxt 4 + Nuxt UI arayüzü
-docs/  Teslim notu, tasarım dokümanı ve uygulama planı
+docs/  Teslim notu (mimari kararlar ve gerekçeler)
 ```
 
 ## Lokal kurulum

@@ -1,6 +1,10 @@
-# Private / local only
+# Private / local only (AI agent notes, plans, QA output)
 temp/
 .superpowers/
+docs/superpowers/
+CLAUDE.md
+AGENTS.md
+.claude/
 
 # Env
 .env

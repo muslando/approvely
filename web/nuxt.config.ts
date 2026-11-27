@@ -56,7 +56,16 @@ export default defineNuxtConfig({
 
   // Local brand marks the iconify sets lack (logos:instagram-icon is monochrome): i-brand-<file>.
   // SVG edits are picked up on dev-server restart (the icon server bundle is built at startup).
-  icon: { customCollections: [{ prefix: 'brand', dir: './app/assets/icons' }] },
+  icon: {
+    customCollections: [{ prefix: 'brand', dir: './app/assets/icons' }],
+    // Bundle every icon named in the source (i-hugeicons-…, i-logos-…, i-brand-…) into the
+    // client, so navigating never waits on /api/_nuxt_icon/*.json for icons on the next page.
+    // .ts is included because channel icons are declared in app/utils/channels.ts.
+    clientBundle: {
+      scan: { globInclude: ['**/*.{vue,ts}'], globExclude: ['node_modules', 'dist', 'build', 'coverage', 'test', 'tests', '.*'] },
+      includeCustomCollections: true,
+    },
+  },
 
   sanctum: {
     baseUrl: '/backend',

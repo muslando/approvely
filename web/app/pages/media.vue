@@ -85,13 +85,19 @@ const subtitle = computed(() => {
 })
 
 // Lightbox: arrow keys step through the loaded items.
+// Open state is separate from the index: closing keeps the last item rendered while the dialog
+// animates out, instead of emptying it first (title and image vanished before the shell did).
+const lightbox = ref(false)
 const openIndex = ref<number | null>(null)
 const open = computed(() => (openIndex.value === null ? null : items.value[openIndex.value] ?? null))
-const lightbox = computed({ get: () => open.value !== null, set: (v) => { if (!v) openIndex.value = null } })
+function show(i: number) {
+  openIndex.value = i
+  lightbox.value = true
+}
 // Direction of the last step (1 = next, -1 = previous): the slide comes from that side.
 const dir = ref(1)
 function step(d: number) {
-  if (openIndex.value === null) return
+  if (!lightbox.value || openIndex.value === null) return
   const next = openIndex.value + d
   if (next < 0 || next >= items.value.length) return
   dir.value = d
@@ -150,7 +156,7 @@ defineShortcuts({ arrowleft: () => step(-1), arrowright: () => step(1) })
               type="button"
               class="group isolate block w-full overflow-hidden rounded-[14px] bg-white text-left ring-1 ring-line transition-shadow hover:ring-stone-300 focus-visible:outline-2 focus-visible:outline-ink"
               :aria-label="`${m.content.title} görselini aç`"
-              @click="openIndex = i"
+              @click="show(i)"
             >
               <!-- will-change keeps the image on its own layer: without it the browser promotes it when the
                    hover starts and drops it when it ends, and that 1px re-raster reads as a stutter.
@@ -200,10 +206,12 @@ defineShortcuts({ arrowleft: () => step(-1), arrowright: () => step(1) })
         v-model:open="lightbox"
         :title="open?.content.title ?? 'Görsel'"
         :fullscreen="mobile"
+        :transition="!mobile"
         :ui="{
           // No ring/divider: the image runs edge to edge, so they read as a frame around it; the shadow separates the dialog.
           // Rounded only on desktop: fullscreen on mobile, round corners would leave notches at the top of the screen.
-          content: 'divide-y-0 ring-0 sm:max-w-[880px] sm:rounded-[14px]',
+          // Mobile: the default scale-in/out shrinks a fullscreen sheet and drags its header down; a plain fade instead.
+          content: ['divide-y-0 ring-0 sm:max-w-[880px] sm:rounded-[14px]', mobile && 'data-[state=open]:animate-[fade-in_150ms_var(--ease-out)] data-[state=closed]:animate-[fade-out_150ms_var(--ease-out)]'].filter(Boolean).join(' '),
           body: 'p-0 sm:p-0',
         }"
       >

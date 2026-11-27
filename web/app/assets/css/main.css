@@ -165,3 +165,18 @@ body {
     animation-timeline: scroll(self inline);
   }
 }
+
+/* Mobile icon scale, one rule instead of per-screen tweaks:
+   - chrome icons (nav bar search/back, tab bar, every modal/drawer/search close ×) = 22px
+   - icon-only buttons (row actions, field actions: they carry an aria-label) = 20px */
+@media (max-width: 1023.98px) {
+  [data-slot='close'] > [data-slot='leadingIcon'],
+  [data-chrome-icon] > [data-slot='leadingIcon'] {
+    width: 22px;
+    height: 22px;
+  }
+  [data-slot='base'][aria-label]:not([data-chrome-icon]) > [data-slot='leadingIcon'] {
+    width: 20px;
+    height: 20px;
+  }
+}

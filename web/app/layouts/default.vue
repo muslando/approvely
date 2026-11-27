@@ -100,7 +100,7 @@ defineShortcuts({
           class="-ml-2.5 flex h-11 items-center gap-1 rounded-full pr-3 pl-1.5 text-[16px] font-medium text-ink transition-colors active:bg-side"
           @click="goBack"
         >
-          <UIcon name="i-hugeicons-arrow-left-01" class="size-6" />{{ backTarget.label }}
+          <UIcon name="i-hugeicons-arrow-left-01" class="size-[22px]" />{{ backTarget.label }}
         </button>
         <NuxtLink v-else to="/" class="flex h-11 items-center gap-2.5">
           <BaseLogo :size="26" />
@@ -147,8 +147,8 @@ defineShortcuts({
           square
           icon="i-hugeicons-cancel-01"
           :aria-label="searchTerm ? 'Aramayı temizle' : 'Kapat'"
+          data-chrome-icon
           :class="ui.close()"
-          :ui="{ leadingIcon: 'max-lg:size-[22px]' }"
           @click="clearOrCloseSearch"
         />
       </template>

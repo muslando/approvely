@@ -324,8 +324,8 @@ async function remove() {
             @saved="c => content = c"
           />
           <div v-else-if="editing" class="space-y-3">
-            <div v-if="content.status === 'draft'" class="flex items-end gap-2 @max-xl:flex-col @max-xl:items-stretch">
-              <UFormField label="Brief" size="sm" class="flex-1">
+            <div v-if="content.status === 'draft'" class="flex items-end gap-2 @max-xl:flex-col @max-xl:items-start @max-xl:gap-2.5">
+              <UFormField label="Brief" size="sm" class="flex-1 @max-xl:w-full">
                 <UTextarea v-model="brief" :rows="1" autoresize size="md" placeholder="Ne anlatılmalı?" class="w-full" />
               </UFormField>
               <UButton variant="outline" icon="i-hugeicons-ai-magic" :disabled="!brief.trim()" :loading="busy === 'ai-draft'" @click="ai('draft')">AI ile yaz</UButton>

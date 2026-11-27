@@ -214,31 +214,14 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
 
     <!-- Banner -->
     <div v-else-if="type === 'banner'" class="w-full max-w-[560px] space-y-2.5">
-      <div class="relative flex aspect-[1200/628] overflow-hidden rounded-[10px] bg-linear-to-br from-flame-50 via-flame-50 to-flame-100 shadow-[0_0_0_1px_var(--color-flame-100)]">
-        <template v-if="!image && !generating">
-          <div class="absolute -right-8 -bottom-40 aspect-square w-[62%] rounded-full bg-linear-to-tl from-flame-200/70 to-flame-100/0" />
-          <div class="absolute -right-20 -bottom-24 aspect-square w-[52%] rounded-full bg-linear-to-br from-flame-400 to-flame-600 shadow-[inset_0_1px_0_rgb(255_255_255/0.25)]" />
-        </template>
-        <div class="relative flex max-w-[58%] min-w-0 flex-col justify-center px-7" :class="(image || generating) && 'basis-[55%]'">
+      <div class="flex aspect-[1200/628] overflow-hidden rounded-[10px] bg-white shadow-[0_0_0_1px_var(--color-line-2)]">
+        <div class="flex min-w-0 basis-[55%] flex-col justify-center px-7">
           <p class="truncate text-xs font-medium text-flame-700">{{ name }}</p>
           <p class="mt-1.5 line-clamp-3 text-[22px] leading-[1.15] font-semibold tracking-[-0.02em] text-balance text-ink">{{ title || 'Banner başlığı' }}</p>
           <p class="mt-2 line-clamp-2 text-[13px] leading-snug text-pretty text-stone-600">{{ text || 'Kısa destek metni' }}</p>
           <span class="mt-4 inline-flex h-8 w-fit items-center rounded-md bg-ink px-3 text-[13px] font-medium text-white">Hemen incele</span>
         </div>
-        <ApprovalPreviewImage v-if="image || generating" class="flex-1" :src="image" :loading="generating" :ai="ai" :label="title || 'Görsel'" @generate="generateImage" @remove="removeImage" />
-        <UButton
-          v-else-if="ai"
-          size="xs"
-          color="neutral"
-          variant="outline"
-          icon="i-hugeicons-ai-magic"
-          :loading="generating"
-          :disabled="!canGenerate"
-          class="absolute right-3 bottom-3 bg-white"
-          @click="generateImage"
-        >
-          Görsel oluştur
-        </UButton>
+        <ApprovalPreviewImage class="flex-1" :src="image" :loading="generating" :ai="ai" :disabled="!canGenerate" label="Görsel" hint="Görsel ajans tarafından eklenecek" @generate="generateImage" @remove="removeImage" />
       </div>
       <p class="text-center text-xs text-muted">1200 × 628 · web ve sosyal medya</p>
     </div>

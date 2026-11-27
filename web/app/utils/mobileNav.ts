@@ -13,7 +13,8 @@ export function mobileTabs(role: 'account_manager' | 'client', counts: { myTurn:
     ]
   }
   return [
-    { label: 'Onayımı bekleyen', icon: 'i-hugeicons-task-done-01', to: '/review', count: badge(counts.awaiting) },
+    { label: 'Özet', icon: 'i-hugeicons-dashboard-square-02', to: '/' },
+    { label: 'Onay', icon: 'i-hugeicons-task-done-01', to: '/review', count: badge(counts.awaiting) },
     { label: 'İçerikler', icon: 'i-hugeicons-files-02', to: '/contents' },
     { label: 'Takvim', icon: 'i-hugeicons-calendar-03', to: '/calendar' },
     { label: 'Profil', icon: 'i-hugeicons-user-circle', to: '/settings' },

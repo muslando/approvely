@@ -37,6 +37,7 @@ const groups = computed<Group[]>(() => isAm.value
     ]
   : [
       { label: 'Onay', items: [
+        { label: 'Özet', icon: 'i-hugeicons-dashboard-square-02', to: '/', exact: true },
         { label: 'Onayımı bekleyen', icon: 'i-hugeicons-task-done-01', to: '/review', count: awaiting.value || undefined, hot: true },
         { label: 'Tüm içerikler', icon: 'i-hugeicons-files-02', to: '/contents' },
         { label: 'Takvim', icon: 'i-hugeicons-calendar-03', to: '/calendar' },

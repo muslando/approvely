@@ -47,6 +47,7 @@ const pages = computed(() => isAm.value
       { label: 'Yeni içerik', to: '/contents/new', icon: 'i-hugeicons-add-01' },
     ]
   : [
+      { label: 'Özet', to: '/', icon: 'i-hugeicons-dashboard-square-02' },
       { label: 'Onayımı bekleyen', to: '/review', icon: 'i-hugeicons-task-done-01' },
       { label: 'Tüm içerikler', to: '/contents', icon: 'i-hugeicons-files-02' },
       { label: 'Takvim', to: '/calendar', icon: 'i-hugeicons-calendar-03' },
@@ -63,7 +64,7 @@ const groups = computed(() => [
 defineShortcuts({
   meta_k: () => { searchOpen.value = !searchOpen.value },
   meta_b: () => { sidebarCollapsed.value = !sidebarCollapsed.value },
-  'g-o': () => navigateTo(isAm.value ? '/' : '/review'),
+  'g-o': () => navigateTo('/'),
   'g-i': () => navigateTo('/contents'),
   'g-t': () => navigateTo('/calendar'),
   n: () => { if (isAm.value) navigateTo('/contents/new') },
@@ -101,7 +102,7 @@ defineShortcuts({
         >
           <UIcon name="i-hugeicons-arrow-left-01" class="size-6" />{{ backTarget.label }}
         </button>
-        <NuxtLink v-else :to="isAm ? '/' : '/review'" class="flex h-11 items-center gap-2.5">
+        <NuxtLink v-else to="/" class="flex h-11 items-center gap-2.5">
           <BaseLogo :size="26" />
           <span class="text-[15px] font-semibold text-ink">Approvely</span>
         </NuxtLink>

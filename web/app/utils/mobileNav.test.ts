@@ -10,11 +10,12 @@ describe('mobileTabs', () => {
     expect(tabs[4]?.to).toBeUndefined()
   })
 
-  it('gives clients four tabs with their awaiting count and a profile tab', () => {
+  it('gives clients a home tab, the approval desk with its count, and a profile tab', () => {
     const tabs = mobileTabs('client', { myTurn: 0, awaiting: 3 })
-    expect(tabs.map(t => t.label)).toEqual(['Onayımı bekleyen', 'İçerikler', 'Takvim', 'Profil'])
-    expect(tabs[0]).toMatchObject({ to: '/review', count: 3 })
-    expect(tabs[3]).toMatchObject({ to: '/settings' })
+    expect(tabs.map(t => t.label)).toEqual(['Özet', 'Onay', 'İçerikler', 'Takvim', 'Profil'])
+    expect(tabs[0]).toMatchObject({ to: '/' })
+    expect(tabs[1]).toMatchObject({ to: '/review', count: 3 })
+    expect(tabs[4]).toMatchObject({ to: '/settings' })
   })
 
   it('hides a zero badge', () => {

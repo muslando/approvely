@@ -38,7 +38,10 @@ const th = 'border-y border-line-2 bg-thead px-3 py-[9px] text-left text-xs font
         <tr v-for="c in items" :key="c.id" class="group cursor-pointer" @click="navigateTo(`/contents/${c.id}`)">
           <td class="relative border-b border-line-2 px-3 py-[13px] group-hover:bg-thead/60">
             <span v-if="mine(c)" class="absolute inset-y-2.5 left-0 w-0.5 rounded-full bg-flame-500" title="Sıra sende" aria-label="Sıra sende" />
-            <NuxtLink :to="`/contents/${c.id}`" class="block truncate font-medium text-ink" :title="c.title" @click.stop>{{ c.title }}</NuxtLink>
+            <span class="flex min-w-0 items-center gap-3">
+              <ApprovalThumb :src="c.image_url" :size="32" />
+              <NuxtLink :to="`/contents/${c.id}`" class="block truncate font-medium text-ink" :title="c.title" @click.stop>{{ c.title }}</NuxtLink>
+            </span>
           </td>
           <td v-if="showCustomer" class="truncate border-b border-line-2 px-3 py-[13px] text-stone-700 group-hover:bg-thead/60">{{ c.customer?.name }}</td>
           <td class="border-b border-line-2 px-3 py-[13px] text-stone-700 group-hover:bg-thead/60">

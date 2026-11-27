@@ -60,6 +60,22 @@ class Content extends Model
         return $imageId ? "/api/contents/{$this->id}/images/{$imageId}" : null;
     }
 
+    /** Subquery: the image of the content's last submission, which is what a client reviews or has approved. */
+    public static function submittedImageQuery(): Builder
+    {
+        return ContentTransition::query()->select('image_id')
+            ->whereColumn('content_transitions.content_id', 'contents.id')
+            ->where('to_status', ContentStatus::InReview->value)
+            ->orderByDesc('created_at')->orderByDesc('id')
+            ->limit(1);
+    }
+
+    /** Adds `submitted_image_id` as one subquery, so client lists can show images without a query per row. */
+    public function scopeWithSubmittedImage(Builder $query): void
+    {
+        $query->addSelect(['submitted_image_id' => self::submittedImageQuery()]);
+    }
+
     /** @return HasMany<ContentTransition, $this> */
     public function transitions(): HasMany
     {

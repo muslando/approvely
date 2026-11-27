@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\ContentController;
 use App\Http\Controllers\Api\ContentImageController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\TransitionController;
 use App\Http\Controllers\Api\UserController;
 use App\Models\Content;
@@ -28,6 +29,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/contents/{content}/transitions', [TransitionController::class, 'store']);
     Route::get('/contents/{content}/images/{image}', [ContentImageController::class, 'show'])->whereNumber('image');
     Route::delete('/contents/{content}/image', [ContentImageController::class, 'destroy']);
+    Route::get('/media', MediaController::class);
 
     Route::get('/account-managers', [CustomerController::class, 'accountManagers']);
     Route::apiResource('customers', CustomerController::class)->except('show');

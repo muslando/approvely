@@ -6,6 +6,7 @@ use App\Models\Content;
 use App\Models\ContentImage;
 use App\Models\Customer;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 function attachImage(Content $content, string $bytes = 'JPEG-A'): ContentImage
 {
@@ -28,11 +29,40 @@ it('serves the image bytes with an immutable cache header', function () {
         ->and($response->headers->get('Cache-Control'))->toContain('immutable');
 });
 
-it('keeps image_url off lists so they stay one query per page', function () {
-    [$content, $am] = approvalFixture();
-    attachImage($content);
+it('puts the visible image on list rows: current for the AM, submitted for the client', function () {
+    [$content, $am, $client] = approvalFixture();
+    $submitted = attachImage($content, 'JPEG-A');
+    $service = app(TransitionService::class);
+    $service->apply($content, ContentStatus::InReview, $am);
+    $service->apply($content->refresh(), ContentStatus::RevisionRequested, $client, 'Görseli değiştirin');
+    $draft = attachImage($content->refresh(), 'JPEG-B');
 
-    $this->actingAs($am)->getJson('/api/contents')->assertJsonMissingPath('data.0.image_url');
+    $this->actingAs($am)->getJson('/api/contents')
+        ->assertJsonPath('data.0.image_url', "/api/contents/{$content->id}/images/{$draft->id}");
+    $this->actingAs($client)->getJson('/api/contents')
+        ->assertJsonPath('data.0.image_url', "/api/contents/{$content->id}/images/{$submitted->id}");
+});
+
+it('keeps client lists at a fixed number of queries however many rows have images', function () {
+    [$content, $am, $client] = approvalFixture();
+    $service = app(TransitionService::class);
+    $submit = function (Content $row) use ($service, $am) {
+        attachImage($row);
+        $service->apply($row->refresh(), ContentStatus::InReview, $am);
+    };
+    $queriesFor = function () use ($client) {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($client)->getJson('/api/contents')->assertOk();
+
+        return count(DB::getQueryLog());
+    };
+
+    $submit($content);
+    $withOne = $queriesFor();
+    Content::factory(4)->create(['customer_id' => $content->customer_id, 'assignee_id' => $am->id])->each($submit);
+
+    expect($queriesFor())->toBe($withOne);
 });
 
 it('records the image on each transition', function () {

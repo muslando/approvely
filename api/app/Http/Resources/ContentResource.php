@@ -51,9 +51,16 @@ class ContentResource extends JsonResource
             ),
         ];
 
+        // A client sees the submitted image, which needs history: lists get it only when the query
+        // added it as a subquery (Content::withSubmittedImage), so they stay one query per page.
+        if (! $isClient) {
+            $data['image_url'] = $this->imageUrl($this->image_id);
+        } elseif (array_key_exists('submitted_image_id', $this->resource->getAttributes())) {
+            $data['image_url'] = $this->imageUrl($this->submitted_image_id);
+        }
+
         if ($this->detailed) {
-            // Detail only: the client's image needs a history lookup, lists must stay one query per page.
-            $data['image_url'] = $this->imageUrl($isClient ? $this->submittedImageId() : $this->image_id);
+            $data['image_url'] ??= $this->imageUrl($this->submittedImageId());
             $data['transitions'] = TransitionResource::collection(
                 $this->transitions()->with('user')
                     // Draft-era history (creation row, draft text) is never shown to clients.

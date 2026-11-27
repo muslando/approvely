@@ -27,6 +27,7 @@ const groups = computed<Group[]>(() => isAm.value
         { label: 'Özet', icon: 'i-hugeicons-dashboard-square-02', to: '/', exact: true },
         { label: 'Onay kuyruğu', icon: 'i-hugeicons-task-done-01', to: '/queue', count: myTurn.value || undefined, hot: true },
         { label: 'İçerikler', icon: 'i-hugeicons-files-02', to: '/contents' },
+        { label: 'Medya', icon: 'i-hugeicons-image-02', to: '/media' },
         { label: 'Takvim', icon: 'i-hugeicons-calendar-03', to: '/calendar' },
         { label: 'Hareketler', icon: 'i-hugeicons-timeline-list', to: '/activity' },
       ] },
@@ -40,6 +41,7 @@ const groups = computed<Group[]>(() => isAm.value
         { label: 'Özet', icon: 'i-hugeicons-dashboard-square-02', to: '/', exact: true },
         { label: 'Onayımı bekleyen', icon: 'i-hugeicons-task-done-01', to: '/review', count: awaiting.value || undefined, hot: true },
         { label: 'Tüm içerikler', icon: 'i-hugeicons-files-02', to: '/contents' },
+        { label: 'Medya', icon: 'i-hugeicons-image-02', to: '/media' },
         { label: 'Takvim', icon: 'i-hugeicons-calendar-03', to: '/calendar' },
       ] },
     ])

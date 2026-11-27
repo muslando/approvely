@@ -61,12 +61,27 @@ export interface Content {
   assignee?: PersonRef
   /** Moves this user may make right now (server rules); on lists and detail. */
   allowed_actions: { action: string, to: Status }[]
+  /**
+   * API path of the image; for clients, the one that went out for review.
+   * Always on detail and the contents list; other lists may leave it out.
+   */
+  image_url?: string | null
 }
 
 export interface ContentDetail extends Content {
   transitions: Transition[]
-  /** API path of the image (detail only); for clients, the one that went out for review. */
   image_url: string | null
+}
+
+/** Gallery item (/api/media): a content's visible AI image. */
+export interface MediaItem {
+  id: number
+  url: string
+  /** Scene prompt; null for clients and for images seeded without one. */
+  prompt: string | null
+  created_at: string
+  content: { id: number, title: string, type: ContentType, status: Status, version: number }
+  customer: NamedRef
 }
 
 /** AI image generated in the compose form, saved together with the new content. */

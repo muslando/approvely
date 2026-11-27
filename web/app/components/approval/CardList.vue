@@ -19,10 +19,16 @@ const mine = (c: Content) => !!me.value && me.value.role === 'account_manager' &
         class="relative block rounded-[14px] bg-white px-4 py-3.5 ring-1 ring-line transition-colors active:bg-thead"
       >
         <span v-if="mine(c)" class="absolute inset-y-3.5 left-0 w-[3px] rounded-full bg-flame-500" aria-label="Sıra sende" />
-        <b class="line-clamp-2 text-[15px] leading-snug font-semibold text-ink">{{ c.title }}</b>
-        <span class="mt-1 flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
-          <template v-if="showCustomer && c.customer"><span class="truncate">{{ c.customer.name }}</span><span aria-hidden="true">·</span></template>
-          <BaseChannelIcon :type="c.type" label :size="14" />
+        <span class="flex items-start gap-3">
+          <span class="min-w-0 flex-1">
+            <b class="line-clamp-2 text-[15px] leading-snug font-semibold text-ink">{{ c.title }}</b>
+            <span class="mt-1 flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
+              <template v-if="showCustomer && c.customer"><span class="truncate">{{ c.customer.name }}</span><span aria-hidden="true">·</span></template>
+              <BaseChannelIcon :type="c.type" label :size="14" />
+            </span>
+          </span>
+          <!-- Mobile: only real images; an empty placeholder would just cost a line of width -->
+          <ApprovalThumb v-if="c.image_url" :src="c.image_url" :size="48" />
         </span>
         <span class="mt-2.5 flex items-center justify-between gap-3">
           <BaseStatusDot :status="c.status" label class="text-[13px]" />

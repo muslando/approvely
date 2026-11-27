@@ -17,7 +17,7 @@ await callOnce(`nav-counts-${user.value?.id ?? 0}`, () => refresh().catch(() => 
 watch(() => route.fullPath, () => { if (mobile.value) refresh().catch(() => {}) })
 
 const tabs = computed(() => mobileTabs(user.value?.role === 'client' ? 'client' : 'account_manager', { myTurn: myTurn.value, awaiting: awaiting.value }))
-const morePaths = ['/customers', '/users', '/activity', '/settings']
+const morePaths = ['/media', '/customers', '/users', '/activity', '/settings']
 function active(t: MobileTab) {
   if (t.action === 'more') return moreOpen.value || morePaths.some(p => route.path.startsWith(p))
   if (t.to === '/') return route.path === '/'

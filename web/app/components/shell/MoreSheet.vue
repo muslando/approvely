@@ -10,6 +10,7 @@ const mobile = useIsMobile()
 watch(mobile, m => { if (!m) open.value = false })
 
 const links = [
+  { label: 'Medya', icon: 'i-hugeicons-image-02', to: '/media' },
   { label: 'Müşteriler', icon: 'i-hugeicons-building-03', to: '/customers' },
   { label: 'Kullanıcılar', icon: 'i-hugeicons-user-group', to: '/users' },
   { label: 'Hareketler', icon: 'i-hugeicons-timeline-list', to: '/activity' },

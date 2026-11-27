@@ -41,7 +41,7 @@ function pick(id: number) {
             <button
               type="button"
               class="grid w-full grid-cols-[1fr_auto] gap-x-2 gap-y-[3px] rounded-[10px] p-2.5 text-left transition-colors"
-              :class="r.id === activeId ? 'bg-[#ededed]' : 'hover:bg-[#f3f3f3]'"
+              :class="r.id === activeId ? 'bg-white shadow-[0_0_0_1px_var(--color-line),0_1px_2px_rgb(0_0_0/0.04)]' : 'hover:bg-[#f3f3f3]'"
               :aria-current="r.id === activeId ? 'true' : undefined"
               @click="pick(r.id)"
             >

@@ -328,7 +328,7 @@ async function remove() {
               <UFormField label="Brief" size="sm" class="flex-1 @max-xl:w-full">
                 <UTextarea v-model="brief" :rows="1" autoresize size="md" placeholder="Ne anlatılmalı?" class="w-full" />
               </UFormField>
-              <UButton variant="outline" icon="i-hugeicons-ai-magic" class="max-lg:w-full max-lg:justify-center" :disabled="!brief.trim()" :loading="busy === 'ai-draft'" @click="ai('draft')">AI ile yaz</UButton>
+              <UButton variant="outline" icon="i-hugeicons-ai-magic" class="max-lg:@max-xl:w-full max-lg:@max-xl:justify-center" :disabled="!brief.trim()" :loading="busy === 'ai-draft'" @click="ai('draft')">AI ile yaz</UButton>
             </div>
             <UTextarea v-model="body" :rows="10" autoresize class="w-full" :ui="{ base: 'text-[15px] leading-[1.7]' }" placeholder="İçerik metni…" />
             <ComposeImagePrompt :key="content.id" :type="content.type" :brief="brief" :body="body" :title="info.title" :tone="content.tone" :note="lastRevision?.note" v-model="imagePrompt" @generate="generateInPreview" />

@@ -27,6 +27,21 @@ it('refuses demo:reset in production without --force', function () {
     expect(User::count())->toBe(1);
 });
 
+it('resets once per token', function () {
+    User::factory()->create(['email' => 'eski@ajans.test']);
+
+    $this->artisan('demo:reset', ['--once' => 'sabah'])->assertSuccessful();
+
+    expect(User::where('email', 'eski@ajans.test')->exists())->toBeFalse()
+        ->and(User::where('email', 'elif@ajans.test')->exists())->toBeTrue();
+
+    User::factory()->create(['email' => 'yeni@ajans.test']);
+
+    $this->artisan('demo:reset', ['--once' => 'sabah'])->assertSuccessful();
+
+    expect(User::where('email', 'yeni@ajans.test')->exists())->toBeTrue();
+});
+
 it('seeds demo accounts with the configured password', function () {
     config(['demo.password' => 'Gizli-Demo-42']);
 

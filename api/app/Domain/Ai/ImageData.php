@@ -28,6 +28,13 @@ final readonly class ImageData
             throw new InvalidArgumentException('Görsel en fazla 3 MB olabilir.');
         }
 
-        return new self($bytes, $m[1]);
+        // The declared type is only a hint: the bytes must parse as an allowed raster image,
+        // and the stored (and later served) MIME comes from the bytes themselves.
+        $info = @getimagesizefromstring($bytes);
+        if ($info === false || ! in_array($info['mime'], self::MIMES, true) || $info[0] < 1 || $info[1] < 1) {
+            throw new InvalidArgumentException('Görsel JPEG, PNG ya da WebP olmalı.');
+        }
+
+        return new self($bytes, $info['mime']);
     }
 }

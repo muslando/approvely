@@ -138,15 +138,23 @@ function newContentPayload(array $extra = []): array
     ], ...$extra];
 }
 
+const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
 it('saves an image sent with a new content', function () {
-    $payload = newContentPayload(['image' => 'data:image/jpeg;base64,'.base64_encode('JPEG'), 'image_prompt' => 'Spring.']);
+    $payload = newContentPayload(['image' => 'data:image/png;base64,'.TINY_PNG, 'image_prompt' => 'Spring.']);
 
     $id = $this->postJson('/api/contents', $payload)->assertCreated()->json('id');
 
     $image = ContentImage::sole();
     expect(Content::find($id)->image_id)->toBe($image->id)
-        ->and($image->bytes())->toBe('JPEG')
+        ->and($image->bytes())->toBe(base64_decode(TINY_PNG))
         ->and($image->prompt)->toBe('Spring.');
+});
+
+it('stores the type read from the bytes, not the declared one', function () {
+    $this->postJson('/api/contents', newContentPayload(['image' => 'data:image/jpeg;base64,'.TINY_PNG]))->assertCreated();
+
+    expect(ContentImage::sole()->mime)->toBe('image/png');
 });
 
 it('rejects unusable images on a new content', function (string $image) {
@@ -157,5 +165,6 @@ it('rejects unusable images on a new content', function (string $image) {
     'not a data url' => ['https://example.com/a.jpg'],
     'svg' => ['data:image/svg+xml;base64,'.base64_encode('<svg/>')],
     'broken base64' => ['data:image/png;base64,***'],
+    'not an image' => ['data:image/png;base64,'.base64_encode('<script>alert(1)</script>')],
     'too large' => ['data:image/png;base64,'.base64_encode(str_repeat('a', 3 * 1024 * 1024 + 1))],
 ]);

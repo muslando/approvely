@@ -39,7 +39,9 @@ it('validates content input', function () {
     $this->actingAs($am)->postJson('/api/contents', [
         'title' => '', 'type' => 'fax', 'customer_id' => 999, 'assignee_id' => $client->id, 'due_date' => 'yarın',
     ])->assertStatus(422)
-        ->assertJsonValidationErrors(['title', 'type', 'customer_id', 'assignee_id', 'due_date']);
+        ->assertJsonValidationErrors(['title', 'type', 'customer_id', 'assignee_id', 'due_date'])
+        ->assertJsonPath('errors.title.0', 'Başlık zorunlu.')
+        ->assertJsonPath('errors.due_date.0', 'Teslim tarihi geçerli bir tarih olmalı.');
 });
 
 it('ignores status in create and update payloads', function () {

@@ -208,7 +208,7 @@ const filtered = computed(() => !!(customerId.value || assignee.value || types.v
       <div :aria-busy="loadStatus === 'pending'">
         <template v-if="view === 'list'">
           <!-- Baseline is an inset shadow (not border + -mb-px) so nothing overflows vertically and no scrollbar appears -->
-          <nav data-audit-scroll-ok class="-mx-5 flex gap-1 overflow-x-auto overflow-y-hidden px-5 max-lg:-mt-2 shadow-[inset_0_-1px_0_var(--color-line-2)] [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden" aria-label="Durum">
+          <nav data-audit-scroll-ok class="scroll-fade-x -mx-5 flex gap-1 overflow-x-auto overflow-y-hidden px-5 max-lg:-mt-2 shadow-[inset_0_-1px_0_var(--color-line-2)] [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden" aria-label="Durum">
             <button
               v-for="t in [{ value: '', label: 'Tümü', n: all.length }, ...statuses.map(s => ({ value: s, label: s === 'revision_requested' ? 'Revizyon' : STATUS_META[s].label, n: counts[s] }))]"
               :key="t.value"

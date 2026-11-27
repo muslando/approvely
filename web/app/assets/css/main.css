@@ -140,3 +140,28 @@ body {
     overscroll-behavior-y: none;
   }
 }
+
+/* Horizontal scrollers (status chips): fade the edge that has more content, driven by the scroll
+   position itself (CSS scroll-driven animations). No overflow → inactive timeline → no fade. */
+@property --fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes scroll-fade-x {
+  0% { --fade-start: 0px; --fade-end: 40px; }
+  8%, 92% { --fade-start: 40px; --fade-end: 40px; }
+  100% { --fade-start: 40px; --fade-end: 0px; }
+}
+@utility scroll-fade-x {
+  @supports (animation-timeline: scroll()) {
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+    animation: scroll-fade-x linear both;
+    animation-timeline: scroll(self inline);
+  }
+}

@@ -40,6 +40,7 @@ it('validates content input', function () {
         'title' => '', 'type' => 'fax', 'customer_id' => 999, 'assignee_id' => $client->id, 'due_date' => 'yarın',
     ])->assertStatus(422)
         ->assertJsonValidationErrors(['title', 'type', 'customer_id', 'assignee_id', 'due_date'])
+        ->assertJsonPath('message', 'Başlık zorunlu. (ve 4 hata daha)')
         ->assertJsonPath('errors.title.0', 'Başlık zorunlu.')
         ->assertJsonPath('errors.due_date.0', 'Teslim tarihi geçerli bir tarih olmalı.');
 });

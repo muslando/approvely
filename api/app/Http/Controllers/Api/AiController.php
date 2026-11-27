@@ -4,20 +4,25 @@ namespace App\Http\Controllers\Api;
 
 use App\Domain\Ai\ContentDrafter;
 use App\Domain\Ai\DraftRequest;
+use App\Domain\Ai\ImageData;
 use App\Domain\Ai\ImageGenerator;
 use App\Domain\Ai\ReviseRequest;
+use App\Domain\Approval\ContentImages;
 use App\Enums\ContentStatus;
 use App\Enums\ContentType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AiContentImageRequest;
 use App\Http\Requests\AiDraftRequest;
 use App\Http\Requests\AiImageRequest;
 use App\Http\Requests\AiReviseRequest;
+use App\Http\Resources\ContentResource;
 use App\Models\Content;
 use Illuminate\Http\JsonResponse;
 
 /**
- * AI output is a suggestion only: nothing is persisted here. The editor shows
- * it and the account manager decides whether to apply it.
+ * Text output is a suggestion only: the editor shows it and the account manager decides
+ * whether to apply it. Images are the exception: on a saved content they are stored at once
+ * (under the same lock rule as the text), since there is no save button in the preview.
  */
 class AiController extends Controller
 {
@@ -31,23 +36,45 @@ class AiController extends Controller
         return response()->json($this->drafter->draft($request->toDraftRequest())->toArray());
     }
 
-    /**
-     * Preview-only image: returned as a data URL, never stored. Without a prompt from the
-     * editor, the drafter first writes a scene description (copy fed verbatim gets drawn as text).
-     */
+    /** Image for a content not saved yet (compose form): returned as a data URL, saved with the content. */
     public function image(AiImageRequest $request): JsonResponse
     {
         $type = ContentType::from($request->validated('type'));
-        $prompt = trim((string) $request->validated('prompt')) ?: $this->drafter->draft(new DraftRequest(
-            type: $type,
-            brief: (string) $request->validated('brief'),
-            tone: $request->validated('tone'),
-            title: $request->validated('title'),
-            imagePrompt: true,
-            body: $request->validated('body'),
-        ))->body;
+        $prompt = $this->scenePrompt($type, $request->validated());
 
-        return response()->json(['image' => $this->images->generate($type, $prompt)]);
+        return response()->json(['image' => $this->images->generate($type, $prompt), 'prompt' => $prompt]);
+    }
+
+    /** Generate and store the image of a saved, editable content. */
+    public function contentImage(AiContentImageRequest $request, Content $content, ContentImages $images): ContentResource
+    {
+        $images->assertEditable($content); // before paying for a generation
+
+        $input = array_filter($request->validated(), fn ($v) => $v !== null && $v !== '');
+        $prompt = $this->scenePrompt($content->type, $input + [
+            'title' => $content->title, 'body' => $content->body, 'brief' => $content->brief, 'tone' => $content->tone,
+        ]);
+        $images->attach($content, ImageData::fromDataUrl($this->images->generate($content->type, $prompt)), $prompt);
+
+        return (new ContentResource($content->refresh()->loadMissing(['customer', 'assignee'])))->detailed();
+    }
+
+    /**
+     * The editor's prompt as is, or a scene description written by the drafter
+     * (campaign copy fed verbatim gets drawn into the image as garbled text).
+     *
+     * @param  array{prompt?: ?string, brief?: ?string, tone?: ?string, title?: ?string, body?: ?string}  $input
+     */
+    private function scenePrompt(ContentType $type, array $input): string
+    {
+        return trim((string) ($input['prompt'] ?? '')) ?: $this->drafter->draft(new DraftRequest(
+            type: $type,
+            brief: (string) ($input['brief'] ?? ''),
+            tone: $input['tone'] ?? null,
+            title: $input['title'] ?? null,
+            imagePrompt: true,
+            body: $input['body'] ?? null,
+        ))->body;
     }
 
     public function revise(AiReviseRequest $request, Content $content): JsonResponse

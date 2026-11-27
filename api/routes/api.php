@@ -27,6 +27,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('contents', ContentController::class);
     Route::post('/contents/{content}/transitions', [TransitionController::class, 'store']);
     Route::get('/contents/{content}/images/{image}', [ContentImageController::class, 'show'])->whereNumber('image');
+    Route::delete('/contents/{content}/image', [ContentImageController::class, 'destroy']);
 
     Route::get('/account-managers', [CustomerController::class, 'accountManagers']);
     Route::apiResource('customers', CustomerController::class)->except('show');
@@ -35,6 +36,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware(['can:useAi,'.Content::class, 'throttle:ai'])->group(function () {
         Route::post('/ai/draft', [AiController::class, 'draft']);
         Route::post('/ai/image', [AiController::class, 'image']);
+        Route::post('/contents/{content}/ai/image', [AiController::class, 'contentImage']);
         Route::post('/contents/{content}/ai/revise', [AiController::class, 'revise']);
     });
 });

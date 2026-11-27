@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Domain\Approval\ContentImages;
 use App\Enums\ContentStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\ContentResource;
 use App\Models\Content;
 use App\Models\ContentImage;
 use Illuminate\Http\Request;
@@ -33,5 +35,13 @@ class ContentImageController extends Controller
             'Content-Type' => $row->mime,
             'Cache-Control' => 'private, max-age=31536000, immutable',
         ]);
+    }
+
+    public function destroy(Content $content, ContentImages $images): ContentResource
+    {
+        Gate::authorize('update', $content);
+        $images->detach($content);
+
+        return (new ContentResource($content->refresh()->loadMissing(['customer', 'assignee'])))->detailed();
     }
 }

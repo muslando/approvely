@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Domain\Ai\ImageData;
+use App\Domain\Approval\ContentImages;
 use App\Domain\Approval\Exceptions\ContentLockedException;
 use App\Domain\Approval\TransitionService;
 use App\Enums\ContentStatus;
@@ -66,13 +68,16 @@ class ContentController extends Controller
         );
     }
 
-    public function store(StoreContentRequest $request): JsonResponse
+    public function store(StoreContentRequest $request, ContentImages $images): JsonResponse
     {
         Gate::authorize('create', Content::class);
 
-        $content = DB::transaction(function () use ($request) {
-            $content = Content::create($request->validated());
-            $this->transitions->recordCreation($content, $request->user());
+        $content = DB::transaction(function () use ($request, $images) {
+            $content = Content::create($request->safe()->except(['image', 'image_prompt']));
+            if ($image = $request->validated('image')) {
+                $images->attach($content, ImageData::fromDataUrl($image), $request->validated('image_prompt'));
+            }
+            $this->transitions->recordCreation($content->refresh(), $request->user());
 
             return $content;
         });

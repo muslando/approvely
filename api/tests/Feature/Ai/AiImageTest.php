@@ -1,6 +1,8 @@
 <?php
 
+use App\Domain\Ai\ImageGenerator;
 use App\Enums\ContentStatus;
+use App\Models\ContentImage;
 use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -19,7 +21,7 @@ it('returns a placeholder image with the fake driver', function () {
     $this->actingAs(User::factory()->accountManager()->create())
         ->postJson('/api/ai/image', ['type' => 'instagram', 'title' => 'Spa paketi'])
         ->assertOk()
-        ->assertJson(fn ($json) => $json->where('image', fn ($v) => str_starts_with($v, 'data:image/svg+xml;base64,')));
+        ->assertJson(fn ($json) => $json->where('image', fn ($v) => str_starts_with($v, 'data:image/png;base64,'))->has('prompt'));
 });
 
 it('forbids image generation for clients', function () {
@@ -123,4 +125,34 @@ it('asks for a portrait cover for TikTok', function () {
         ->assertOk();
 
     Http::assertSent(fn (Request $r) => $r['width'] === 720 && $r['height'] === 1280);
+});
+
+it('generates and saves an image for an editable content', function () {
+    [$content, $am] = approvalFixture();
+
+    $response = $this->actingAs($am)
+        ->postJson("/api/contents/{$content->id}/ai/image", ['prompt' => 'A spa pool.'])
+        ->assertOk();
+
+    $image = ContentImage::sole();
+    expect($content->refresh()->image_id)->toBe($image->id)
+        ->and($image->mime)->toBe('image/png')
+        ->and($image->prompt)->toBe('A spa pool.');
+    $response->assertJsonPath('image_url', "/api/contents/{$content->id}/images/{$image->id}");
+});
+
+it('does not generate for a locked content', function () {
+    [$content, $am] = approvalFixture(ContentStatus::InReview);
+    $generator = Mockery::mock(ImageGenerator::class);
+    $generator->shouldNotReceive('generate');
+    app()->instance(ImageGenerator::class, $generator);
+
+    $this->actingAs($am)->postJson("/api/contents/{$content->id}/ai/image", ['prompt' => 'x'])
+        ->assertStatus(422)->assertJsonPath('code', 'content_locked');
+});
+
+it('forbids saving images for clients', function () {
+    [$content, , $client] = approvalFixture(ContentStatus::InReview);
+
+    $this->actingAs($client)->postJson("/api/contents/{$content->id}/ai/image", ['prompt' => 'x'])->assertForbidden();
 });

@@ -4,6 +4,8 @@ use App\Domain\Approval\TransitionService;
 use App\Enums\ContentStatus;
 use App\Models\Content;
 use App\Models\ContentImage;
+use App\Models\Customer;
+use App\Models\User;
 
 function attachImage(Content $content, string $bytes = 'JPEG-A'): ContentImage
 {
@@ -76,3 +78,54 @@ it('hides draft images from the client', function () {
     $this->actingAs($client)->getJson("/api/contents/{$content->id}")->assertJsonPath('image_url', null);
     $this->actingAs($client)->get("/api/contents/{$content->id}/images/{$image->id}")->assertNotFound();
 });
+
+it('removes the image of an editable content', function () {
+    [$content, $am] = approvalFixture();
+    attachImage($content);
+
+    $this->actingAs($am)->deleteJson("/api/contents/{$content->id}/image")
+        ->assertOk()->assertJsonPath('image_url', null);
+    expect($content->refresh()->image_id)->toBeNull();
+});
+
+it('keeps the image of a locked content', function () {
+    [$content, $am] = approvalFixture(ContentStatus::InReview);
+    attachImage($content);
+
+    $this->actingAs($am)->deleteJson("/api/contents/{$content->id}/image")->assertStatus(422);
+    expect($content->refresh()->image_id)->not->toBeNull();
+});
+
+function newContentPayload(array $extra = []): array
+{
+    $am = User::factory()->accountManager()->create();
+    $customer = Customer::factory()->create(['account_manager_id' => $am->id]);
+    test()->actingAs($am);
+
+    return [...[
+        'title' => 'Bahar', 'type' => 'instagram', 'customer_id' => $customer->id,
+        'assignee_id' => $am->id, 'due_date' => now()->addWeek()->toDateString(),
+    ], ...$extra];
+}
+
+it('saves an image sent with a new content', function () {
+    $payload = newContentPayload(['image' => 'data:image/jpeg;base64,'.base64_encode('JPEG'), 'image_prompt' => 'Spring.']);
+
+    $id = $this->postJson('/api/contents', $payload)->assertCreated()->json('id');
+
+    $image = ContentImage::sole();
+    expect(Content::find($id)->image_id)->toBe($image->id)
+        ->and($image->bytes())->toBe('JPEG')
+        ->and($image->prompt)->toBe('Spring.');
+});
+
+it('rejects unusable images on a new content', function (string $image) {
+    $this->postJson('/api/contents', newContentPayload(['image' => $image]))
+        ->assertStatus(422)->assertJsonValidationErrors(['image']);
+    expect(ContentImage::count())->toBe(0);
+})->with([
+    'not a data url' => ['https://example.com/a.jpg'],
+    'svg' => ['data:image/svg+xml;base64,'.base64_encode('<svg/>')],
+    'broken base64' => ['data:image/png;base64,***'],
+    'too large' => ['data:image/png;base64,'.base64_encode(str_repeat('a', 3 * 1024 * 1024 + 1))],
+]);

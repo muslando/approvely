@@ -2,8 +2,8 @@
 import { backendUrl } from '~/utils/backend'
 
 /**
- * Square image thumbnail for list rows. Without an image it keeps the slot as a quiet placeholder,
- * so titles stay aligned down the table. Decorative: the row's title already names the content.
+ * Square image thumbnail for list rows; callers render it only when there is an image
+ * (the icon fallback is a safety net). Decorative: the row's title already names the content.
  * `src` is the API path (image_url); it is loaded through the /backend proxy.
  */
 withDefaults(defineProps<{ src?: string | null, size?: number }>(), { size: 32 })

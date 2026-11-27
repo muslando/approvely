@@ -116,6 +116,7 @@ class DemoSeeder extends Seeder
                     'title' => 'Açılış banner\'ı — spa', 'type' => T::Banner, 'status' => S::Approved, 'due' => 5,
                     'image' => 'spa-banner',
                     'brief' => 'Yenilenen spa merkezi için web sitesi ana sayfa banner\'ı.',
+                    'first_body' => "Yenilenen spa'mızla tanışın\nİlk ziyaretinize özel masaj fırsatı",
                     'body' => "Yenilenen spa'mızla tanışın\nİlk ziyaretinizde masaj seanslarında %15 indirim",
                     'note' => 'Alt metinde indirim oranını belirtin.',
                     'at' => [[9, '09:45'], [8, '14:00'], [7, '10:30'], [3, '11:15'], [1, '10:20']],
@@ -218,6 +219,7 @@ class DemoSeeder extends Seeder
                     'title' => 'Black Friday banner', 'type' => T::Banner, 'status' => S::Published, 'due' => -1,
                     'image' => 'black-friday',
                     'brief' => 'Black Friday web banner\'ı.',
+                    'first_body' => "Black Friday'e özel: tüm koleksiyonda %40'a varan indirim\nOnline ve tüm mağazalarda",
                     'body' => "Black Friday'e özel: tüm koleksiyonda %40'a varan indirim\nYalnızca 4 gün, online ve tüm mağazalarda",
                     'note' => 'Alt satırda kampanyanın kaç gün süreceğini belirtelim.',
                     'at' => [[14, '10:00'], [12, '15:00'], [11, '10:30'], [10, '14:00'], [9, '11:20'], [3, '09:00']],
@@ -267,7 +269,7 @@ class DemoSeeder extends Seeder
     }
 
     /**
-     * @param  list<array{title:string, type:T, status:S, due:int, brief:string, body:?string, at:list<array{0:int,1:string}>, note?:string, image?:string, owner?:User}>  $items
+     * @param  list<array{title:string, type:T, status:S, due:int, brief:string, body:?string, first_body?:string, at:list<array{0:int,1:string}>, note?:string, image?:string, owner?:User}>  $items
      */
     private function contents(Customer $customer, User $am, User $client, array $items): void
     {
@@ -294,7 +296,7 @@ class DemoSeeder extends Seeder
                 'title' => $item['title'],
                 'type' => $item['type'],
                 'brief' => $item['brief'],
-                'body' => $item['body'],
+                'body' => $item['first_body'] ?? $item['body'],
                 'due_date' => $today->copy()->addDays($item['due'])->toDateString(),
                 'assignee_id' => $owner->id,
             ]);
@@ -309,6 +311,10 @@ class DemoSeeder extends Seeder
 
             foreach ($steps as $i => [$to, $actor, $stepNote]) {
                 Carbon::setTestNow($times[$i]);
+                // The revision round really changes the text: v1 is first_body, the resubmitted version is body.
+                if ($to === S::InReview && $content->status === S::RevisionRequested && isset($item['first_body'])) {
+                    $content->update(['body' => $item['body']]);
+                }
                 $user = $actor === 'am' ? $owner : $client;
                 $content = $this->transitions->apply($content, $to, $user, $stepNote ? $note : null);
             }

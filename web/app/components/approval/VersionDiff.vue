@@ -42,10 +42,12 @@ defineExpose({ available: computed(() => versions.value.length >= 2), stats, fro
         <UIcon name="i-hugeicons-arrow-right-02" class="size-3.5 text-faint" />
         <USelect v-model="to" :items="items" size="xs" class="w-24" aria-label="Sonraki sürüm" />
       </template>
-      <span class="ml-auto flex gap-2.5">
+      <span v-else class="text-muted">{{ items[0]?.label }} → {{ items[1]?.label }}</span>
+      <span v-if="stats.added || stats.removed" class="ml-auto flex gap-2.5">
         <span class="text-[#15803d]">+{{ stats.added }} kelime</span>
         <span class="text-[#b91c1c]">−{{ stats.removed }} kelime</span>
       </span>
+      <span v-else class="ml-auto text-muted">Metin değişmedi</span>
     </div>
     <p class="mt-3 text-[14px] leading-[1.75] whitespace-pre-line text-pretty text-[#33312c]">
       <template v-for="(p, i) in parts" :key="i">

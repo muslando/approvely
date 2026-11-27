@@ -23,10 +23,12 @@ watch(() => props.src, () => { loaded.value = false })
       :class="[loaded ? 'opacity-100' : 'opacity-0', loading && 'blur-md saturate-50']"
       @load="loaded = true"
     >
-    <div v-else class="grid size-full place-items-center bg-[repeating-linear-gradient(135deg,#F4F4F3_0_14px,#EEEEEC_14px_15px)] text-center text-stone-600">
-      <div v-if="!loading" class="px-8">
+    <!-- Sized by the slot itself (container query): narrow slots (banner half, phone) get tight padding
+         and drop the label, so the button always fits on one line. -->
+    <div v-else class="@container grid size-full place-items-center bg-[repeating-linear-gradient(135deg,#F4F4F3_0_14px,#EEEEEC_14px_15px)] text-center text-stone-600">
+      <div v-if="!loading" class="px-3 @[280px]:px-8">
         <UIcon name="i-hugeicons-image-01" class="size-6 text-faint" />
-        <b class="mt-1 block text-[13px] font-semibold text-balance">{{ label }}</b>
+        <b class="mt-1 line-clamp-2 text-[13px] font-semibold text-balance @max-[220px]:hidden">{{ label }}</b>
         <small v-if="hint && !ai" class="text-[11px] text-faint">{{ hint }}</small>
         <UButton
           v-if="ai"
@@ -35,7 +37,7 @@ watch(() => props.src, () => { loaded.value = false })
           variant="outline"
           icon="i-hugeicons-ai-magic"
           :disabled="disabled"
-          class="mt-2.5 bg-white"
+          class="mt-2.5 bg-white whitespace-nowrap"
           @click="$emit('generate')"
         >
           Görsel oluştur

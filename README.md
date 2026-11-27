@@ -6,7 +6,7 @@ The UI is in Turkish.
 
 ## Features
 
-- **Approval workflow:** Draft (Taslak) → In review (Onayda) → Revision requested (Revizyon istendi) → Approved (Onaylandı) → Published (Yayında). Transitions are enforced on the server from a single rule table; an invalid transition gets 422, an unauthorized role gets 403.
+- **Approval workflow:** Draft → In review → Revision requested → Approved → Published. Transitions are enforced on the server from a single rule table; an invalid transition gets 422, an unauthorized role gets 403.
 - **Two roles, isolated data:** account managers manage every client; a client approver sees only their own company's content and never sees drafts.
 - **History:** every status change is stored append-only with who, when, the note and a snapshot of the text at that moment. A new version shows a word-level diff against the previous one.
 - **Review screen:** the client selects sentences in the text and leaves numbered notes; the notes go out as a single revision request.

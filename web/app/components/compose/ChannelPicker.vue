@@ -11,8 +11,8 @@ const groups = [
 
 <template>
   <div class="space-y-2.5" role="radiogroup" aria-label="Kanal">
-    <div v-for="g in groups" :key="g.label" class="flex flex-wrap items-center gap-1.5">
-      <span class="w-[92px] shrink-0 text-xs text-faint">{{ g.label }}</span>
+    <div v-for="g in groups" :key="g.label" class="flex flex-wrap items-center gap-1.5 max-lg:gap-2">
+      <span class="w-[92px] shrink-0 text-xs text-faint max-lg:w-full max-lg:pt-1">{{ g.label }}</span>
       <button
         v-for="c in g.items"
         :key="c.value"

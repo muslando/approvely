@@ -3,6 +3,7 @@ import type { FetchError } from 'ofetch'
 import type { ContentDetail, ContentType, Customer, DraftImage, NamedRef, User } from '~/types/api'
 import type { ApiErrorBody } from '~/composables/useApi'
 import { apiErrorMessage } from '~/composables/useApi'
+const mobile = useIsMobile()
 
 /**
  * New content (create only; editing lives in ApprovalDetail). Live channel
@@ -102,8 +103,8 @@ async function save(andSubmit: boolean) {
     <div class="min-w-0 space-y-5">
       <UFormField label="Müşteri" :error="errors.customer_id">
         <!-- Same chip + leading-column grid as ComposeChannelPicker so both pickers start on one line -->
-        <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Müşteri">
-          <span class="w-[92px] shrink-0 text-xs text-faint">Firma</span>
+        <div class="flex flex-wrap items-center gap-1.5 max-lg:gap-2" role="radiogroup" aria-label="Müşteri">
+          <span class="w-[92px] shrink-0 text-xs text-faint max-lg:w-full max-lg:pt-1">Firma</span>
           <button
             v-for="c in customers ?? []"
             :key="c.id"
@@ -131,11 +132,11 @@ async function save(andSubmit: boolean) {
         <UTextarea v-model="state.brief" :rows="3" autoresize class="w-full" placeholder="Ne anlatılmalı? Tarih, fiyat, vurgulanacaklar…" />
       </UFormField>
 
-      <div class="flex flex-wrap items-center gap-3 rounded-[12px] border border-[#fde0cc] bg-flame-50 px-3.5 py-3 text-[13px] text-[#7c2d0a]">
+      <div class="flex flex-wrap items-center gap-3 rounded-[12px] border border-[#fde0cc] bg-flame-50 px-3.5 py-3 text-[13px] text-[#7c2d0a] max-lg:px-4 max-lg:py-4 max-lg:text-[14px]">
         <UIcon name="i-hugeicons-ai-magic" class="size-4 text-flame-500" />
         <span>Brief'ten taslak metin üret · ton</span>
-        <USelect v-model="state.tone" :items="TONES" size="sm" class="h-8 w-32" aria-label="Ton" />
-        <UButton color="primary" class="ml-auto" :loading="busy === 'ai'" :disabled="!!busy && busy !== 'ai'" @click="generate">Taslak üret</UButton>
+        <USelect v-model="state.tone" :items="TONES" size="sm" class="h-8 w-32 max-lg:h-11 max-lg:flex-1" aria-label="Ton" />
+        <UButton color="primary" class="ml-auto max-lg:flex-1" :loading="busy === 'ai'" :disabled="!!busy && busy !== 'ai'" @click="generate">Taslak üret</UButton>
       </div>
 
       <ApprovalAiSuggestion
@@ -163,10 +164,12 @@ async function save(andSubmit: boolean) {
         </UFormField>
       </div>
 
-      <div class="flex flex-wrap items-center justify-end gap-2 border-t border-line-2 pt-5">
-        <UButton variant="ghost" to="/contents">Vazgeç</UButton>
-        <UButton variant="outline" type="submit" :loading="busy === 'draft'" :disabled="!!busy">Taslak kaydet</UButton>
-        <UButton icon="i-hugeicons-sent" :loading="busy === 'submit'" :disabled="!!busy" @click="save(true)">Kaydet ve onaya gönder</UButton>
+      <!-- Mobile: pinned save bar above the tab bar, thumb-sized; "Vazgeç" is the tab bar itself.
+           Negative bottom = the panel body's bottom padding, which sticky positioning otherwise keeps clear. -->
+      <div class="flex flex-wrap items-center justify-end gap-2 border-t border-line-2 pt-5 max-lg:sticky max-lg:-bottom-8 max-sm:-mx-5 sm:max-lg:-bottom-12 sm:max-lg:-mx-8 sm:max-lg:px-8 max-lg:z-10 max-lg:flex-nowrap max-lg:gap-3 max-lg:bg-white/95 max-lg:px-5 max-lg:py-3 max-lg:backdrop-blur-md">
+        <UButton variant="ghost" to="/contents" class="max-lg:hidden">Vazgeç</UButton>
+        <UButton variant="outline" type="submit" :size="mobile ? 'xl' : 'md'" class="max-lg:flex-1" :loading="busy === 'draft'" :disabled="!!busy">Taslak kaydet</UButton>
+        <UButton icon="i-hugeicons-sent" :size="mobile ? 'xl' : 'md'" class="max-lg:flex-[1.4]" :loading="busy === 'submit'" :disabled="!!busy" @click="save(true)">{{ mobile ? 'Onaya gönder' : 'Kaydet ve onaya gönder' }}</UButton>
       </div>
     </div>
 

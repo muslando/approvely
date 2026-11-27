@@ -40,7 +40,7 @@ async function generate() {
     <template v-if="generated">
       <UTextarea v-model="prompt" aria-label="Görsel promptu" class="w-full" :rows="5" />
       <div class="flex flex-wrap gap-2">
-        <UButton icon="i-hugeicons-image-01" :disabled="!prompt.trim() || loading" class="h-8" @click="emit('generate')">
+        <UButton v-if="hasPreviewImage(type)" icon="i-hugeicons-image-01" :disabled="!prompt.trim() || loading" class="h-8" @click="emit('generate')">
           Burada oluştur
         </UButton>
         <UButton

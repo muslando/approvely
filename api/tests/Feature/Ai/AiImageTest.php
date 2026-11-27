@@ -112,3 +112,15 @@ it('says the daily quota is used up when cloudflare returns 429', function () {
         ->assertJsonPath('code', 'ai_image_quota')
         ->assertJsonPath('message', 'Günlük görsel kotası doldu, yarın tekrar deneyin.');
 });
+
+it('asks for a portrait cover for TikTok', function () {
+    useCloudflare();
+    config(['ai.cloudflare.model' => '@cf/leonardo/lucid-origin']);
+    Http::fake(['api.cloudflare.com/*' => Http::response(['success' => true, 'result' => ['image' => 'QUJD']])]);
+
+    $this->actingAs(User::factory()->accountManager()->create())
+        ->postJson('/api/ai/image', ['type' => 'tiktok', 'prompt' => 'Trade fair booth.'])
+        ->assertOk();
+
+    Http::assertSent(fn (Request $r) => $r['width'] === 720 && $r['height'] === 1280);
+});

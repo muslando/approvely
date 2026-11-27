@@ -104,9 +104,22 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
 
     <!-- TikTok (vertical) / YouTube (horizontal): video cover + caption -->
     <div v-else-if="type === 'tiktok'" class="relative aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-[10px] bg-ink text-white">
-      <div class="absolute inset-0 grid place-items-center bg-[repeating-linear-gradient(135deg,#26251E_0_14px,#2e2c25_14px_15px)]">
+      <ApprovalPreviewImage v-if="image || generating" class="absolute inset-0" :src="image" :loading="generating" :ai="ai" :label="title || 'Kapak'" @generate="generateImage" />
+      <div v-else class="absolute inset-0 grid place-items-center bg-[repeating-linear-gradient(135deg,#26251E_0_14px,#2e2c25_14px_15px)]">
         <UIcon name="i-hugeicons-play" class="size-10 text-white/70" />
       </div>
+      <UButton
+        v-if="ai && !image && !generating"
+        size="xs"
+        color="neutral"
+        variant="outline"
+        icon="i-hugeicons-ai-magic"
+        :disabled="!canGenerate"
+        class="absolute top-2.5 left-2.5 z-10 bg-white"
+        @click="generateImage"
+      >
+        Kapak oluştur
+      </UButton>
       <div class="absolute top-1/3 right-2.5 flex flex-col items-center gap-3.5 text-[11px] font-medium [text-shadow:0_1px_2px_rgb(0_0_0/0.5)]">
         <BaseAvatar :name="name" :size="34" />
         <span v-for="a in TIKTOK" :key="a.icon" class="flex flex-col items-center gap-0.5"><UIcon :name="a.icon" class="size-6" />{{ a.label }}</span>
@@ -119,7 +132,20 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
 
     <div v-else-if="type === 'youtube'" class="w-full max-w-[480px]">
       <div class="relative grid aspect-video place-items-center overflow-hidden rounded-[10px] bg-ink bg-[repeating-linear-gradient(135deg,#26251E_0_14px,#2e2c25_14px_15px)]">
-        <span class="grid h-10 w-14 place-items-center rounded-[10px] bg-[#ff0000]"><UIcon name="i-hugeicons-play" class="size-5 text-white" /></span>
+        <ApprovalPreviewImage v-if="image || generating" class="absolute inset-0" :src="image" :loading="generating" :ai="ai" :label="title || 'Kapak'" @generate="generateImage" />
+        <span v-if="!generating" class="relative grid h-10 w-14 place-items-center rounded-[10px] bg-[#ff0000]"><UIcon name="i-hugeicons-play" class="size-5 text-white" /></span>
+        <UButton
+          v-if="ai && !image && !generating"
+          size="xs"
+          color="neutral"
+          variant="outline"
+          icon="i-hugeicons-ai-magic"
+          :disabled="!canGenerate"
+          class="absolute top-2.5 left-2.5 z-10 bg-white"
+          @click="generateImage"
+        >
+          Kapak oluştur
+        </UButton>
         <span class="absolute right-2 bottom-2 rounded bg-black/80 px-1.5 py-0.5 text-[11px] font-medium text-white">0:45</span>
       </div>
       <div class="mt-3 flex gap-3">

@@ -16,6 +16,12 @@ export const CHANNELS: ChannelMeta[] = [
   { value: 'video_script', label: 'Video senaryosu', group: 'other', icon: 'i-hugeicons-video-01' },
 ]
 
+/** Channels whose preview has an image slot the AI can fill (cover image for video channels). */
+const IMAGE_CHANNELS = new Set<ContentType>(['instagram', 'facebook', 'linkedin', 'x', 'tiktok', 'youtube', 'banner'])
+export function hasPreviewImage(t: ContentType): boolean {
+  return IMAGE_CHANNELS.has(t)
+}
+
 export function channel(t: ContentType): ChannelMeta {
   return CHANNELS.find(c => c.value === t) ?? CHANNELS[CHANNELS.length - 1]!
 }

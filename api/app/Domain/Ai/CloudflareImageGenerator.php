@@ -77,6 +77,7 @@ final class CloudflareImageGenerator implements ImageGenerator
         return match ($type) {
             ContentType::Instagram => [1024, 1024],
             ContentType::Facebook, ContentType::LinkedIn, ContentType::X, ContentType::Banner => [1216, 640],
+            ContentType::TikTok => [720, 1280],
             default => [1280, 720],
         };
     }

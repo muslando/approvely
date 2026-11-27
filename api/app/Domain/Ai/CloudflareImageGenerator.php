@@ -37,6 +37,10 @@ final class CloudflareImageGenerator implements ImageGenerator
         } catch (ConnectionException|RequestException $e) {
             Log::warning('Cloudflare image request failed', ['model' => $model, 'error' => $e->getMessage()]);
 
+            if ($e instanceof RequestException && $e->response->status() === 429) {
+                throw new AiQuotaExceededException('Cloudflare image quota used up.', $e);
+            }
+
             throw new AiUnavailableException('', $e);
         }
 

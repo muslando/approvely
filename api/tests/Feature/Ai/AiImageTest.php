@@ -100,3 +100,14 @@ it('is unavailable when the token is missing', function () {
         ->postJson('/api/ai/image', ['type' => 'x', 'prompt' => 'Winter scene.'])
         ->assertStatus(503);
 });
+
+it('says the daily quota is used up when cloudflare returns 429', function () {
+    useCloudflare();
+    Http::fake(['api.cloudflare.com/*' => Http::response(['success' => false, 'errors' => [['message' => 'you have used up your daily free allocation of 10,000 neurons']]], 429)]);
+
+    $this->actingAs(User::factory()->accountManager()->create())
+        ->postJson('/api/ai/image', ['type' => 'instagram', 'prompt' => 'Spring terrace.'])
+        ->assertStatus(429)
+        ->assertJsonPath('code', 'ai_image_quota')
+        ->assertJsonPath('message', 'Günlük görsel kotası doldu, yarın tekrar deneyin.');
+});

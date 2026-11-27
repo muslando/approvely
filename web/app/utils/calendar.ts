@@ -36,3 +36,9 @@ export function shiftMonth(ym: string, n: number): string {
 export function addDays(date: string, n: number): string {
   return iso(new Date(new Date(`${date}T00:00:00Z`).getTime() + n * 86_400_000))
 }
+
+/** Day whose contents the mobile calendar lists: the picked one, else today in its month, else the 1st. */
+export function agendaDay(selected: string | null, today: string, month: string): string {
+  if (selected) return selected
+  return today.startsWith(month) ? today : `${month}-01`
+}

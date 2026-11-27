@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Content, Paginated } from '~/types/api'
+import type { Content, Paginated, User } from '~/types/api'
 
 /**
  * Due-date calendar (kalan-ekranlar-v1 §3). Month grid or a single week row;
@@ -12,7 +12,10 @@ const { request } = useApi()
 
 const weekdays = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar']
 const today = istanbulDate(new Date())
-const view = computed<'month' | 'week'>(() => (route.query.view === 'week' ? 'week' : 'month'))
+const mobile = useIsMobile()
+const isAm = computed(() => useSanctumUser<User>().value?.role === 'account_manager')
+// Mobile always shows the month grid + day agenda; a week link opened on a phone falls back to it.
+const view = computed<'month' | 'week'>(() => (route.query.view === 'week' && !mobile.value ? 'week' : 'month'))
 const month = computed(() => (/^\d{4}-\d{2}$/.test(String(route.query.m)) ? String(route.query.m) : today.slice(0, 7)))
 const weekStart = computed(() => weekOf(/^\d{4}-\d{2}-\d{2}$/.test(String(route.query.w)) ? String(route.query.w) : today)[0]!)
 
@@ -54,6 +57,9 @@ function go(step: number) {
 function goToday() {
   router.replace({ query: view.value === 'week' ? { view: 'week' } : {} })
 }
+const picked = ref<string | null>(null)
+watch(month, () => { picked.value = null })
+const agenda = computed({ get: () => agendaDay(picked.value, today, month.value), set: (d: string) => { picked.value = d } })
 defineShortcuts({ arrowleft: () => go(-1), arrowright: () => go(1) })
 </script>
 
@@ -63,16 +69,18 @@ defineShortcuts({ arrowleft: () => go(-1), arrowright: () => go(1) })
       <BasePageHeader title="Takvim">
         <template #subtitle><span class="font-medium text-ink first-letter:uppercase">{{ title }}</span> · teslim tarihine göre</template>
         <template #actions>
-          <BaseSegmented v-model="viewModel" label="Görünüm" :options="[{ value: 'week', label: 'Hafta' }, { value: 'month', label: 'Ay' }]" />
-          <UFieldGroup>
-            <UButton variant="outline" icon="i-hugeicons-arrow-left-01" aria-label="Önceki" @click="go(-1)" />
-            <UButton variant="outline" @click="goToday">Bugün</UButton>
-            <UButton variant="outline" icon="i-hugeicons-arrow-right-01" aria-label="Sonraki" @click="go(1)" />
+          <BaseSegmented v-model="viewModel" label="Görünüm" :options="[{ value: 'week', label: 'Hafta' }, { value: 'month', label: 'Ay' }]" class="max-lg:hidden" />
+          <UFieldGroup class="max-lg:flex">
+            <UButton variant="outline" icon="i-hugeicons-arrow-left-01" aria-label="Önceki" class="max-lg:px-4" @click="go(-1)" />
+            <UButton variant="outline" class="max-lg:flex-1" @click="goToday(); picked = null">Bugün</UButton>
+            <UButton variant="outline" icon="i-hugeicons-arrow-right-01" aria-label="Sonraki" class="max-lg:px-4" @click="go(1)" />
           </UFieldGroup>
         </template>
       </BasePageHeader>
 
-      <div class="overflow-x-auto" :class="['transition-opacity duration-200', dimmed && 'opacity-60']">
+      <DashMobileCalendar v-model:selected="agenda" :cells="cells" :by-day="byDay" :show-customer="isAm" class="lg:hidden" :class="['transition-opacity duration-200', dimmed && 'opacity-60']" />
+
+      <div class="overflow-x-auto max-lg:hidden" :class="['transition-opacity duration-200', dimmed && 'opacity-60']">
         <div class="grid min-w-[760px] grid-cols-7 overflow-hidden rounded-[14px] border border-line">
           <div
             v-for="(day, index) in weekdays"

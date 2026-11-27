@@ -4,16 +4,16 @@ services:
   db:
     image: postgres:17
     environment:
-      POSTGRES_USER: onay
-      POSTGRES_PASSWORD: onay
-      POSTGRES_DB: onay
+      POSTGRES_USER: approvely
+      POSTGRES_PASSWORD: approvely
+      POSTGRES_DB: approvely
     ports:
       - "54329:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U onay"]
+      test: ["CMD-SHELL", "pg_isready -U approvely"]
       interval: 2s
       retries: 20
 

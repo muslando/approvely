@@ -1,1 +1,1 @@
-CREATE DATABASE onay_test OWNER onay;
+CREATE DATABASE approvely_test OWNER approvely;

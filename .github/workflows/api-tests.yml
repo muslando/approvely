@@ -17,20 +17,20 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_USER: onay
-          POSTGRES_PASSWORD: onay
-          POSTGRES_DB: onay_test
+          POSTGRES_USER: approvely
+          POSTGRES_PASSWORD: approvely
+          POSTGRES_DB: approvely_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U onay"
+          --health-cmd "pg_isready -U approvely"
           --health-interval 2s
           --health-retries 20
 
     env:
       DB_HOST: 127.0.0.1
       DB_PORT: 5432
-      DB_USERNAME: onay
-      DB_PASSWORD: onay
+      DB_USERNAME: approvely
+      DB_PASSWORD: approvely
 
     steps:
       - uses: actions/checkout@v4

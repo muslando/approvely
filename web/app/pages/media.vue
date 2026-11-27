@@ -153,8 +153,10 @@ defineShortcuts({ arrowleft: () => step(-1), arrowright: () => step(1) })
               @click="openIndex = i"
             >
               <!-- will-change keeps the image on its own layer: without it the browser promotes it when the
-                   hover starts and drops it when it ends, and that 1px re-raster reads as a stutter -->
-              <span class="block aspect-[4/3] overflow-hidden bg-thead">
+                   hover starts and drops it when it ends, and that 1px re-raster reads as a stutter.
+                   Safari does not clip such a layer with the card's overflow + border-radius, so the
+                   top corners poked out square; clip-path does clip it. -->
+              <span class="block aspect-[4/3] overflow-hidden bg-thead [clip-path:inset(0_round_14px_14px_0_0)]">
                 <img
                   :src="backendUrl(m.url)!"
                   alt=""

@@ -64,7 +64,6 @@ const groups = computed(() => [
 ])
 
 defineShortcuts({
-  meta_k: () => { searchOpen.value = !searchOpen.value },
   meta_b: () => { sidebarCollapsed.value = !sidebarCollapsed.value },
   'g-o': () => navigateTo('/'),
   'g-i': () => navigateTo('/contents'),

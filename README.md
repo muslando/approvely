@@ -67,4 +67,4 @@ Demo verisini sıfırlamak: `php artisan demo:reset`
 cd api && ./vendor/bin/pest
 ```
 
-93 test, PostgreSQL üzerinde çalışır (SQLite değil — CHECK constraint'ler ve satır kilidi gerçek veritabanında doğrulanır). Kapsam: geçerli 5 geçişin her biri, geçersiz 20 geçişin hepsi, yanlış rol, başka müşteri, bayat istek / eşzamanlılık, boş metinle gönderim, düzenleme kilidi, izolasyon (liste, detay, geçiş, AI), dashboard sayımları, AI sürücüsü (bozuk JSON, timeout, model fallback). CI: GitHub Actions.
+176 test, PostgreSQL üzerinde çalışır (SQLite değil — CHECK constraint'ler ve satır kilidi gerçek veritabanında doğrulanır). Kapsam: geçerli 5 geçişin her biri, geçersiz 20 geçişin hepsi, yanlış rol, başka müşteri, bayat istek / eşzamanlılık, boş metinle gönderim, düzenleme kilidi, izolasyon (liste, detay, geçiş, AI), dashboard sayımları, AI sürücüsü (bozuk JSON, timeout, model fallback). CI: GitHub Actions.

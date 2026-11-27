@@ -37,8 +37,9 @@ it('validates image input', function () {
         ->assertStatus(422)->assertJsonValidationErrors(['title']);
 });
 
-it('sends the given prompt to the default model with channel dimensions', function () {
+it('sends JSON models the given prompt with channel dimensions', function () {
     useCloudflare();
+    config(['ai.cloudflare.model' => '@cf/leonardo/lucid-origin']);
     Http::fake(['api.cloudflare.com/*' => Http::response(['success' => true, 'result' => ['image' => 'QUJD']])]);
 
     $this->actingAs(User::factory()->accountManager()->create())
@@ -55,6 +56,7 @@ it('sends the given prompt to the default model with channel dimensions', functi
 
 it('writes a scene prompt with the drafter when none is given', function () {
     useCloudflare();
+    config(['ai.cloudflare.model' => '@cf/leonardo/lucid-origin']);
     Http::fake(['api.cloudflare.com/*' => Http::response(['success' => true, 'result' => ['image' => 'QUJD']])]);
 
     $this->actingAs(User::factory()->accountManager()->create())
@@ -66,16 +68,15 @@ it('writes a scene prompt with the drafter when none is given', function () {
         && $r['width'] === 1024 && $r['height'] === 1024);
 });
 
-it('sends FLUX.2 models a multipart request', function () {
+it('sends the default FLUX.2 model a multipart request', function () {
     useCloudflare();
-    config(['ai.cloudflare.model' => '@cf/black-forest-labs/flux-2-dev']);
     Http::fake(['api.cloudflare.com/*' => Http::response(['success' => true, 'result' => ['image' => 'QUJD']])]);
 
     $this->actingAs(User::factory()->accountManager()->create())
         ->postJson('/api/ai/image', ['type' => 'banner', 'prompt' => 'Spring terrace.'])
         ->assertOk();
 
-    Http::assertSent(fn (Request $r) => $r->isMultipart() && str_contains($r->url(), 'flux-2-dev'));
+    Http::assertSent(fn (Request $r) => $r->isMultipart() && str_contains($r->url(), 'flux-2-klein-9b'));
 });
 
 it('maps cloudflare failures to ai_unavailable', function (Closure $fake) {

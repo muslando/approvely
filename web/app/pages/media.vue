@@ -88,11 +88,20 @@ const subtitle = computed(() => {
 const openIndex = ref<number | null>(null)
 const open = computed(() => (openIndex.value === null ? null : items.value[openIndex.value] ?? null))
 const lightbox = computed({ get: () => open.value !== null, set: (v) => { if (!v) openIndex.value = null } })
+// Direction of the last step (1 = next, -1 = previous): the slide comes from that side.
+const dir = ref(1)
 function step(d: number) {
   if (openIndex.value === null) return
   const next = openIndex.value + d
-  if (next >= 0 && next < items.value.length) openIndex.value = next
+  if (next < 0 || next >= items.value.length) return
+  dir.value = d
+  openIndex.value = next
 }
+// Warm the neighbours so a step crossfades into a decoded image, not an empty frame.
+watch(openIndex, (i) => {
+  if (i === null || !import.meta.client) return
+  for (const n of [items.value[i - 1], items.value[i + 1]]) if (n) new Image().src = backendUrl(n.url)!
+})
 defineShortcuts({ arrowleft: () => step(-1), arrowright: () => step(1) })
 </script>
 
@@ -198,8 +207,17 @@ defineShortcuts({ arrowleft: () => step(-1), arrowright: () => step(1) })
       >
         <template #body>
           <div v-if="open" class="flex flex-col">
-            <div class="relative grid place-items-center bg-thead">
-              <img :src="backendUrl(open.url)!" :alt="open.content.title" class="max-h-[62svh] w-full object-contain">
+            <!-- Fixed-height stage: portrait and landscape images letterbox inside it, so stepping never resizes the dialog.
+                 Old and new image overlap and crossfade (no out-in gap); the new one slides in from the side you stepped to. -->
+            <div class="relative h-[62svh] overflow-hidden bg-thead" :style="{ '--slide': `${16 * dir}px` }">
+              <Transition
+                enter-active-class="transition-[opacity,translate] duration-[220ms] ease-out motion-reduce:transition-opacity"
+                leave-active-class="transition-[opacity,translate] duration-[220ms] ease-out motion-reduce:transition-opacity"
+                enter-from-class="opacity-0 translate-x-(--slide) motion-reduce:translate-x-0"
+                leave-to-class="opacity-0 -translate-x-(--slide) motion-reduce:translate-x-0"
+              >
+                <img :key="open.id" :src="backendUrl(open.url)!" :alt="open.content.title" class="absolute inset-0 size-full object-contain">
+              </Transition>
               <template v-if="items.length > 1">
                 <UButton
                   icon="i-hugeicons-arrow-left-01"

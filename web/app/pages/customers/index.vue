@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AmDashboard, Customer, NamedRef, StatusCounts, User } from '~/types/api'
 import { apiErrorMessage } from '~/composables/useApi'
+const mobile = useIsMobile()
 
 /** Customer cards (kalan-ekranlar-v1 §2): status mix, owner AM, approvers. */
 useHead({ title: 'Müşteriler · Approvely' })
@@ -100,7 +101,7 @@ const menu = (c: Customer) => [[
           <header class="flex items-center gap-3">
             <BaseCustomerMark :id="c.id" :size="38" />
             <div class="min-w-0 flex-1">
-              <NuxtLink :to="`/contents?customer_id=${c.id}`" class="block truncate text-[15px] font-semibold text-ink hover:underline">{{ c.name }}</NuxtLink>
+              <NuxtLink :to="`/contents?customer_id=${c.id}`" class="block truncate text-[15px] font-semibold text-ink hover:underline max-lg:-my-3 max-lg:py-3">{{ c.name }}</NuxtLink>
               <small class="block truncate text-xs text-muted">{{ c.contact_email || 'E-posta yok' }}</small>
             </div>
             <UDropdownMenu :items="menu(c)" :content="{ align: 'end' }">
@@ -158,7 +159,7 @@ const menu = (c: Customer) => [[
         </article>
       </div>
 
-      <UModal v-model:open="open" :title="editingId ? 'Müşteriyi düzenle' : 'Yeni müşteri'">
+      <UModal v-model:open="open" :title="editingId ? 'Müşteriyi düzenle' : 'Yeni müşteri'" :fullscreen="mobile">
         <template #body>
           <form id="customer-form" class="space-y-4" @submit.prevent="save">
             <UFormField label="Firma adı" :error="errors.name" required>
@@ -173,9 +174,9 @@ const menu = (c: Customer) => [[
           </form>
         </template>
         <template #footer>
-          <div class="flex w-full justify-end gap-2">
-            <UButton variant="ghost" @click="open = false">Vazgeç</UButton>
-            <UButton type="submit" form="customer-form" :loading="saving">{{ editingId ? 'Kaydet' : 'Müşteri ekle' }}</UButton>
+          <div class="flex w-full justify-end gap-2 max-lg:gap-3 max-lg:pb-[env(safe-area-inset-bottom)] max-lg:*:flex-1">
+            <UButton variant="ghost" :size="mobile ? 'xl' : 'md'" @click="open = false">Vazgeç</UButton>
+            <UButton type="submit" form="customer-form" :size="mobile ? 'xl' : 'md'" :loading="saving">{{ editingId ? 'Kaydet' : 'Müşteri ekle' }}</UButton>
           </div>
         </template>
       </UModal>

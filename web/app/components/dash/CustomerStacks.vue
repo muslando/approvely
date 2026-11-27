@@ -11,7 +11,7 @@ const sorted = computed(() => [...props.rows].sort((a, b) => total(b.counts) - t
   <div>
     <ul class="space-y-5">
       <li v-for="r in sorted" :key="r.customer.id">
-        <NuxtLink :to="`/contents?customer_id=${r.customer.id}`" class="group block">
+        <NuxtLink :to="`/contents?customer_id=${r.customer.id}`" class="group block max-lg:py-1.5">
           <div class="flex items-center justify-between text-[13px]">
             <span class="truncate text-ink group-hover:underline">{{ r.customer.name }}</span>
             <span class="text-muted">{{ total(r.counts) }}</span>

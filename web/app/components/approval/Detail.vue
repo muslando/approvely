@@ -293,7 +293,7 @@ async function remove() {
               label="Görünüm"
               :options="[{ value: 'text', label: 'Metin', icon: 'i-hugeicons-text-align-left' }, { value: 'preview', label: 'Önizleme', icon: 'i-hugeicons-view' }]"
             />
-            <span class="text-right text-xs text-muted">
+            <span class="text-right text-xs text-muted max-lg:w-full max-lg:text-left">
               <template v-if="tab === 'preview'">{{ channel(content.type).label }} önizlemesi</template>
               <template v-else-if="awaitingMe">Değişiklik istediğin cümleyi seç</template>
               <template v-else-if="isAm && content.version">v{{ content.version }} · {{ content.is_editable ? 'düzenlenebilir' : 'kilitli' }}</template>

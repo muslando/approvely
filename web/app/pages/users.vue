@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Customer, Role, TeamMember, User } from '~/types/api'
 import { apiErrorMessage } from '~/composables/useApi'
+const mobile = useIsMobile()
 
 /** Team directory: agency account managers and client approvers, with photo, contact and load. */
 useHead({ title: 'Kullanıcılar · Approvely' })
@@ -152,7 +153,7 @@ const joined = (iso: string) => new Intl.DateTimeFormat('tr-TR', { month: 'long'
           </h2>
 
           <ul class="divide-y divide-line-2 overflow-hidden rounded-[14px] bg-white ring-1 ring-line">
-            <li v-for="u in g.rows" :key="u.id" class="flex items-center gap-3.5 px-4 py-3 sm:px-[18px]">
+            <li v-for="u in g.rows" :key="u.id" class="flex items-center gap-3.5 px-4 py-3.5 sm:px-[18px] sm:py-3">
               <BaseAvatar :name="u.name" :src="u.avatar_url" :tone="u.role === 'client' ? 'client' : 'am'" :size="40" />
 
               <div class="min-w-0 flex-1">
@@ -160,7 +161,8 @@ const joined = (iso: string) => new Intl.DateTimeFormat('tr-TR', { month: 'long'
                   {{ u.name }}
                   <span v-if="u.id === user?.id" class="rounded-md bg-line px-1.5 text-[11px] leading-[18px] font-medium text-muted">Sen</span>
                 </p>
-                <a :href="`mailto:${u.email}`" class="block truncate text-[13px] text-muted hover:text-ink hover:underline">{{ u.email }}</a>
+                <a :href="`mailto:${u.email}`" class="block truncate text-[13px] text-muted hover:text-ink hover:underline max-lg:hidden">{{ u.email }}</a>
+                <p class="truncate text-[13px] text-muted lg:hidden">{{ u.email }}</p>
               </div>
 
               <!-- Context: client → their company; AM → open workload -->
@@ -190,7 +192,7 @@ const joined = (iso: string) => new Intl.DateTimeFormat('tr-TR', { month: 'long'
         </section>
       </div>
 
-      <UModal v-model:open="open" :title="editing ? 'Kullanıcıyı düzenle' : 'Yeni kullanıcı'">
+      <UModal v-model:open="open" :title="editing ? 'Kullanıcıyı düzenle' : 'Yeni kullanıcı'" :fullscreen="mobile">
         <template #body>
           <form id="user-form" class="space-y-4" autocomplete="off" @submit.prevent="save">
             <UFormField label="Ad soyad" :error="errors.name" required>
@@ -247,9 +249,9 @@ const joined = (iso: string) => new Intl.DateTimeFormat('tr-TR', { month: 'long'
           </form>
         </template>
         <template #footer>
-          <div class="flex w-full justify-end gap-2">
-            <UButton variant="ghost" @click="open = false">Vazgeç</UButton>
-            <UButton type="submit" form="user-form" :loading="saving">{{ editing ? 'Kaydet' : 'Kullanıcı ekle' }}</UButton>
+          <div class="flex w-full justify-end gap-2 max-lg:gap-3 max-lg:pb-[env(safe-area-inset-bottom)] max-lg:*:flex-1">
+            <UButton variant="ghost" :size="mobile ? 'xl' : 'md'" @click="open = false">Vazgeç</UButton>
+            <UButton type="submit" form="user-form" :size="mobile ? 'xl' : 'md'" :loading="saving">{{ editing ? 'Kaydet' : 'Kullanıcı ekle' }}</UButton>
           </div>
         </template>
       </UModal>

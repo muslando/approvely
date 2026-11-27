@@ -47,6 +47,7 @@ const summary = computed(() => {
 })
 
 const PERIOD_LABEL: Record<Period, string> = { week: 'bu hafta', month: 'bu ay', quarter: 'bu çeyrek' }
+const filterSheet = ref(false)
 const filterLabel = computed(() => customerName.value ?? (scope.value === 'mine' ? 'Bana atananlar' : 'Tüm ajans'))
 // Check sits on the trailing side (checkbox items) so labels never shift when the selection changes.
 const pick = (label: string, checked: boolean, onSelect: () => void) => ({ type: 'checkbox' as const, label, checked, onSelect })
@@ -68,11 +69,13 @@ const filterItems = computed(() => [
         </template>
       </BasePageHeader>
 
-      <div class="-mt-2 flex flex-wrap items-center gap-2.5">
+      <div class="-mt-2 flex flex-wrap items-center gap-2.5 max-lg:mt-0 max-lg:gap-3">
         <BaseSegmented v-model="period" label="Dönem" :options="[{ value: 'week', label: 'Bu hafta' }, { value: 'month', label: 'Bu ay' }, { value: 'quarter', label: 'Bu çeyrek' }]" />
-        <UDropdownMenu :items="filterItems" :content="{ align: 'start' }">
+        <UDropdownMenu :items="filterItems" :content="{ align: 'start' }" class="max-lg:hidden">
           <UButton variant="outline" trailing-icon="i-hugeicons-arrow-down-01" class="h-8 rounded-full px-3.5 text-[13px]">{{ filterLabel }}</UButton>
         </UDropdownMenu>
+        <UButton variant="outline" trailing-icon="i-hugeicons-arrow-down-01" class="w-full justify-between rounded-full px-4 text-[15px] lg:hidden" @click="filterSheet = true">{{ filterLabel }}</UButton>
+        <BaseOptionSheet v-model:open="filterSheet" title="Kimin işleri" :groups="filterItems" />
       </div>
 
       <div v-if="d" class="flex flex-col gap-10" :class="['transition-opacity duration-200', dimmed && 'opacity-60']">
@@ -98,14 +101,14 @@ const filterItems = computed(() => [
               <BaseEmpty v-if="!d.urgent.length" icon="i-hugeicons-checkmark-circle-02" title="Aksiyon bekleyen iş yok" />
               <ul v-else class="divide-y divide-line-2">
                 <li v-for="c in d.urgent.slice(0, 5)" :key="c.id">
-                  <NuxtLink :to="`/contents/${c.id}`" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-[18px] py-3 hover:bg-thead/60 sm:grid-cols-[minmax(0,1fr)_150px_36px_110px]">
-                    <div class="min-w-0">
-                      <b class="block truncate text-[13.5px] font-medium text-ink">{{ c.title }}</b>
-                      <small class="block truncate text-xs text-muted">{{ c.customer?.name }}<template v-if="c.revision_note"> · Revizyon notu: “{{ c.revision_note.split('\n')[0] }}”</template></small>
+                  <NuxtLink :to="`/contents/${c.id}`" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3.5 hover:bg-thead/60 active:bg-thead sm:px-[18px] sm:py-3 sm:grid-cols-[minmax(0,1fr)_150px_36px_110px]">
+                    <div class="min-w-0 max-sm:col-span-2">
+                      <b class="block truncate text-[15px] font-medium text-ink sm:text-[13.5px]">{{ c.title }}</b>
+                      <small class="mt-0.5 block truncate text-[13px] text-muted sm:mt-0 sm:text-xs">{{ c.customer?.name }}<template v-if="c.revision_note"> · Revizyon notu: “{{ c.revision_note.split('\n')[0] }}”</template></small>
                     </div>
-                    <BaseStatusDot :status="c.status" label class="hidden sm:inline-flex" />
+                    <BaseStatusDot :status="c.status" label class="max-sm:mt-1.5 max-sm:text-[13px] sm:inline-flex" />
                     <span class="hidden text-xs text-muted sm:block">{{ c.version ? `v${c.version}` : '—' }}</span>
-                    <span class="text-right text-xs whitespace-nowrap" :class="c.is_overdue ? 'text-late' : 'text-stone-700'">{{ c.is_overdue ? `Gecikti · ${formatDate(c.due_date)}` : dueLabel(c.due_date, false) }}</span>
+                    <span class="text-right text-[13px] whitespace-nowrap max-sm:mt-1.5 sm:text-xs" :class="c.is_overdue ? 'text-late' : 'text-stone-700'">{{ c.is_overdue ? `Gecikti · ${formatDate(c.due_date)}` : dueLabel(c.due_date, false) }}</span>
                   </NuxtLink>
                 </li>
               </ul>
@@ -128,7 +131,7 @@ const filterItems = computed(() => [
         <section>
           <header class="mb-3 flex items-baseline gap-2.5">
             <h2 class="text-[15px] font-semibold text-ink">Müşteriler ve teslimler</h2>
-            <NuxtLink to="/customers" class="ml-auto text-[13px] font-medium text-ink hover:underline">Müşteriler →</NuxtLink>
+            <NuxtLink to="/customers" class="ml-auto inline-flex items-center text-[13px] font-medium text-ink hover:underline max-lg:-my-3 max-lg:h-11 max-lg:text-[14px]">Müşteriler →</NuxtLink>
           </header>
           <div class="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
             <BaseCard title="Bu hafta teslim" meta="Pzt – Paz">

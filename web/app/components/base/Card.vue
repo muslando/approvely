@@ -5,7 +5,7 @@ withDefaults(defineProps<{ padded?: boolean, title?: string, meta?: string }>(),
 
 <template>
   <section class="rounded-[14px] bg-white ring-1 ring-line" :class="padded && 'p-4 sm:px-[18px]'">
-    <header v-if="title || $slots.header" class="mb-3 flex items-center justify-between gap-3">
+    <header v-if="title || $slots.header" class="mb-3 flex items-center justify-between gap-3 max-lg:flex-wrap max-lg:gap-y-2.5">
       <slot name="header">
         <h2 class="text-sm font-semibold text-ink">{{ title }}</h2>
         <span v-if="meta" class="text-xs text-muted">{{ meta }}</span>

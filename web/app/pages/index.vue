@@ -15,7 +15,7 @@ const { request } = useApi()
 const nav = useNavCounts()
 
 const period = ref<Period>('week')
-const scope = ref<'mine' | 'all'>('mine')
+const scope = ref<'mine' | 'all'>('all')
 const customerId = ref<number | null>(null)
 
 // Both load in parallel during SSR, so the page arrives complete.

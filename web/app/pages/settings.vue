@@ -1,65 +1,72 @@
 <script setup lang="ts">
 import type { User } from '~/types/api'
-import { apiErrorMessage } from '~/composables/useApi'
-const { logout } = useSanctumAuth()
 
+/**
+ * Desktop: the profile form in a card. Mobile: a phone-settings screen — profile card on top,
+ * "Profili düzenle" opens the form full screen, sign-out at the very bottom.
+ */
 useHead({ title: 'Ayarlar · Approvely' })
 const user = useSanctumUser<User>()
-const { request } = useApi()
-const toast = useToast()
-const profileForm = ref({ name: user.value?.name ?? '', email: user.value?.email ?? '', avatar_url: user.value?.avatar_url ?? '' })
-const saving = ref(false)
-const error = ref('')
+const { logout } = useSanctumAuth()
+const mobile = useIsMobile()
+const editOpen = ref(false)
+const mobileForm = ref<{ saving: boolean }>()
+watch(mobile, m => { if (!m) editOpen.value = false })
 
-async function save() {
-  if (saving.value) return
-  saving.value = true
-  error.value = ''
-  try {
-    const profile = await request<User>('/api/me', { method: 'PATCH', body: { ...profileForm.value, avatar_url: profileForm.value.avatar_url || null } })
-    user.value = profile
-    Object.assign(profileForm.value, { name: profile.name, email: profile.email, avatar_url: profile.avatar_url ?? '' })
-    toast.add({ title: 'Profiliniz güncellendi.', color: 'success' })
-  }
-  catch (cause) {
-    error.value = apiErrorMessage(cause, 'Profil kaydedilemedi.')
-  }
-  finally {
-    saving.value = false
-  }
-}
+const row = 'flex min-h-[56px] w-full items-center gap-3.5 px-4 text-left text-[16px] transition-colors active:bg-side'
 </script>
 
 <template>
   <UDashboardPanel id="settings">
     <template #body>
       <BasePageHeader class="w-full max-w-3xl" title="Ayarlar" />
-      <BaseCard class="w-full max-w-3xl" title="Profil bilgileri">
-        <form class="space-y-4" @submit.prevent="save">
-          <UFormField label="Ad soyad" required>
-            <UInput v-model="profileForm.name" class="w-full" autocomplete="name" required :maxlength="150" />
-          </UFormField>
-          <UFormField label="E-posta" required>
-            <UInput v-model="profileForm.email" class="w-full" type="email" autocomplete="email" required :maxlength="150" />
-          </UFormField>
-          <UFormField label="Profil fotoğrafı bağlantısı">
-            <div class="flex items-center gap-3">
-              <BaseAvatar
-                :name="profileForm.name"
-                :src="profileForm.avatar_url.trim()"
-                :tone="user?.role === 'client' ? 'client' : 'am'"
-                :size="40"
-              />
-              <UInput v-model="profileForm.avatar_url" class="min-w-0 flex-1" type="url" placeholder="https://" :maxlength="500" />
-            </div>
-          </UFormField>
-          <p v-if="error" role="alert" class="text-sm text-error">{{ error }}</p>
-          <UButton type="submit" :loading="saving">Değişiklikleri kaydet</UButton>
-        </form>
+
+      <BaseCard class="w-full max-w-3xl max-lg:hidden" title="Profil bilgileri">
+        <SettingsProfileForm />
       </BaseCard>
 
-      <!-- Mobile: the sidebar's account menu is gone, so sign-out lives here (the client's "Profil" tab). -->
-      <UButton variant="outline" color="error" size="xl" block icon="i-hugeicons-logout-03" class="max-w-xl lg:hidden" @click="logout()">Çıkış yap</UButton>
+      <!-- Mobile settings screen -->
+      <div class="flex flex-col gap-6 lg:hidden">
+        <section class="flex items-center gap-4 rounded-[16px] bg-white px-4 py-4 ring-1 ring-line">
+          <BaseAvatar :name="user?.name" :src="user?.avatar_url" :tone="user?.role === 'client' ? 'client' : 'am'" :size="60" />
+          <div class="min-w-0">
+            <p class="truncate text-[18px] font-semibold text-ink">{{ user?.name }}</p>
+            <p class="truncate text-[14px] text-muted">{{ user?.email }}</p>
+            <p class="mt-0.5 truncate text-[13px] text-faint">{{ user?.role_label }}<template v-if="user?.customer"> · {{ user.customer.name }}</template></p>
+          </div>
+        </section>
+
+        <section>
+          <h2 class="px-4 pb-2 text-[13px] font-medium tracking-[0.04em] text-faint uppercase">Hesap</h2>
+          <div class="divide-y divide-line-2 overflow-hidden rounded-[16px] bg-white ring-1 ring-line">
+            <button type="button" :class="row" @click="editOpen = true">
+              <UIcon name="i-hugeicons-user-edit-01" class="size-[22px] text-stone-500" />
+              <span class="flex-1 text-ink">Profili düzenle</span>
+              <UIcon name="i-hugeicons-arrow-right-01" class="size-5 text-faint" />
+            </button>
+          </div>
+        </section>
+
+        <section class="mt-2">
+          <div class="overflow-hidden rounded-[16px] bg-white ring-1 ring-line">
+            <button type="button" :class="row" class="justify-center font-medium text-late" @click="logout()">
+              <UIcon name="i-hugeicons-logout-03" class="size-[22px]" />Çıkış yap
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <UModal v-model:open="editOpen" title="Profili düzenle" fullscreen>
+        <template #body>
+          <SettingsProfileForm ref="mobileForm" form-id="profile-form-mobile" hide-submit @saved="editOpen = false" />
+        </template>
+        <template #footer>
+          <div class="flex w-full gap-3 pb-[env(safe-area-inset-bottom)] *:flex-1">
+            <UButton variant="ghost" size="xl" class="h-12" @click="editOpen = false">Vazgeç</UButton>
+            <UButton type="submit" form="profile-form-mobile" size="xl" class="h-12" :loading="mobileForm?.saving">Kaydet</UButton>
+          </div>
+        </template>
+      </UModal>
     </template>
   </UDashboardPanel>
 </template>

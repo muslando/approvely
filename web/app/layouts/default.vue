@@ -148,8 +148,12 @@ defineShortcuts({
           icon="i-hugeicons-cancel-01"
           :aria-label="searchTerm ? 'Aramayı temizle' : 'Kapat'"
           :class="ui.close()"
+          :ui="{ leadingIcon: 'max-lg:size-[22px]' }"
           @click="clearOrCloseSearch"
         />
+      </template>
+      <template #empty="{ searchTerm: term }">
+        <BaseEmpty icon="i-hugeicons-search-remove" title="Eşleşen sonuç yok" :description="term ? `“${term}” için sayfa ya da içerik bulunamadı.` : undefined" class="max-lg:py-20 max-lg:[&_p]:text-[16px]" />
       </template>
     </UDashboardSearch>
   </UDashboardGroup>

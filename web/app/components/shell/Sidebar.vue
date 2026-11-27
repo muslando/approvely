@@ -28,7 +28,7 @@ const groups = computed<Group[]>(() => isAm.value
         { label: 'Onay kuyruğu', icon: 'i-hugeicons-task-done-01', to: '/queue', count: myTurn.value || undefined, hot: true },
         { label: 'İçerikler', icon: 'i-hugeicons-files-02', to: '/contents' },
         { label: 'Takvim', icon: 'i-hugeicons-calendar-03', to: '/calendar' },
-        { label: 'Hareketler', icon: 'i-hugeicons-activity-01', to: '/activity' },
+        { label: 'Hareketler', icon: 'i-hugeicons-timeline-list', to: '/activity' },
       ] },
       { label: 'Yönetim', items: [
         { label: 'Müşteriler', icon: 'i-hugeicons-building-03', to: '/customers' },

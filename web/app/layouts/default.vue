@@ -31,7 +31,7 @@ const pages = computed(() => isAm.value
       { label: 'Onay kuyruğu', to: '/queue', icon: 'i-hugeicons-task-done-01' },
       { label: 'İçerikler', to: '/contents', icon: 'i-hugeicons-files-02' },
       { label: 'Takvim', to: '/calendar', icon: 'i-hugeicons-calendar-03' },
-      { label: 'Hareketler', to: '/activity', icon: 'i-hugeicons-activity-01' },
+      { label: 'Hareketler', to: '/activity', icon: 'i-hugeicons-timeline-list' },
       { label: 'Müşteriler', to: '/customers', icon: 'i-hugeicons-building-03' },
       { label: 'Kullanıcılar', to: '/users', icon: 'i-hugeicons-user-group' },
       { label: 'Yeni içerik', to: '/contents/new', icon: 'i-hugeicons-add-01' },

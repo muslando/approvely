@@ -189,7 +189,12 @@ defineShortcuts({ arrowleft: () => step(-1), arrowright: () => step(1) })
         v-model:open="lightbox"
         :title="open?.content.title ?? 'Görsel'"
         :fullscreen="mobile"
-        :ui="{ content: 'sm:max-w-[880px] rounded-[14px]', body: 'p-0 sm:p-0' }"
+        :ui="{
+          // No ring/divider: the image runs edge to edge, so they read as a frame around it; the shadow separates the dialog.
+          // Rounded only on desktop: fullscreen on mobile, round corners would leave notches at the top of the screen.
+          content: 'divide-y-0 ring-0 sm:max-w-[880px] sm:rounded-[14px]',
+          body: 'p-0 sm:p-0',
+        }"
       >
         <template #body>
           <div v-if="open" class="flex flex-col">

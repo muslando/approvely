@@ -106,11 +106,14 @@ class ContentController extends Controller
     {
         Gate::authorize('delete', $content);
 
-        if ($content->status !== ContentStatus::Draft) {
-            throw new ContentLockedException($content->status);
-        }
+        DB::transaction(function () use ($content) {
+            $locked = Content::query()->lockForUpdate()->findOrFail($content->id);
+            if ($locked->status !== ContentStatus::Draft) {
+                throw new ContentLockedException($locked->status);
+            }
 
-        $content->delete();
+            $locked->delete();
+        });
 
         return response()->noContent();
     }

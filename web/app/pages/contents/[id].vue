@@ -7,12 +7,12 @@ useHead({ title: 'İçerik · Approvely' })
 </script>
 
 <template>
-  <UDashboardPanel id="content-detail" :ui="{ body: 'p-0 sm:p-0 sm:pt-0 sm:pb-0 gap-0 lg:overflow-hidden' }">
+  <UDashboardPanel id="content-detail" :ui="{ body: 'p-0 sm:p-0 sm:pt-0 sm:pb-0 gap-0 lg:[scrollbar-gutter:auto] lg:overflow-hidden' }">
     <template #body>
       <div class="lg:grid lg:h-full lg:grid-cols-[300px_minmax(0,1fr)]">
         <ApprovalQueue :groups="groups" :active-id="id" :title="isAm ? 'Kuyruk' : 'Onayını bekleyen'" @select="i => navigateTo(`/contents/${i}`)" />
-        <div class="min-w-0 lg:overflow-y-auto">
-          <ApprovalDetail :id="id" :mode="isAm ? 'am' : 'client'" @changed="refresh" />
+        <div class="min-w-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
+          <ApprovalDetail :id="id" :mode="isAm ? 'am' : 'client'" @changed="refresh()" />
         </div>
       </div>
     </template>

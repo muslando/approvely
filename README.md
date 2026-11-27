@@ -7,9 +7,9 @@ Ajans hesap yöneticilerinin içerik hazırlayıp müşteri onayına sunduğu, m
 | Rol | E-posta |
 |---|---|
 | Hesap yöneticisi | `elif@ajans.test` |
-| Müşteri onaycısı (Delta Otel) | `ayse@deltaotel.test` |
+| Onay yetkilisi (Delta Otel) | `ayse@deltaotel.test` |
 
-Canlı demonun şifresi teslim e-postasında paylaşılmıştır (repodaki `test-only-demo-password` yalnızca lokal geliştirme içindir; canlıda `DEMO_PASSWORD` ortam değişkeniyle değiştirilir). Diğer hesaplar: `can@ajans.test`, `burak@akdenizgida.test`, `selin@mavitekstil.test`. Lokal geliştirmede giriş ekranında tek tıkla giriş butonları vardır.
+Canlı demonun şifresi teslim e-postasında paylaşılmıştır (repodaki `test-only-demo-password` yalnızca lokal geliştirme içindir; canlıda `DEMO_PASSWORD` ortam değişkeniyle değiştirilir). Diğer hesaplar: `can@ajans.test`, `burak@akdenizgida.test`, `selin@egetekstil.test`. Lokal geliştirmede giriş ekranında tek tıkla giriş butonları vardır.
 
 > Backend ücretsiz Render planında çalışır; uzun süre istek gelmezse ilk açılış 30–50 sn sürebilir. Giriş ekranı sunucuyu otomatik uyandırır.
 

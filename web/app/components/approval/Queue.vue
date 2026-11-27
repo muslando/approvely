@@ -19,7 +19,7 @@ function pick(id: number) {
 </script>
 
 <template>
-  <nav :aria-label="title" class="border-b border-line-2 bg-[#FCFCFB] lg:h-full lg:overflow-y-auto lg:border-r lg:border-b-0">
+  <nav :aria-label="title" class="border-b border-line-2 bg-[#FCFCFB] lg:h-full lg:overflow-y-auto lg:[scrollbar-gutter:stable] lg:border-r lg:border-b-0">
     <button
       type="button"
       class="flex w-full items-center gap-2 px-4 py-3 text-left lg:hidden"
@@ -36,7 +36,7 @@ function pick(id: number) {
       <p class="hidden px-2 pb-1 text-[15px] font-semibold text-ink lg:block">{{ title }}</p>
       <section v-for="g in groups" :key="g.label">
         <h6 class="px-2 pt-3.5 pb-1.5 text-[11px] font-medium tracking-[0.06em] text-faint uppercase">{{ g.label }}</h6>
-        <ul class="space-y-0.5">
+        <ul class="space-y-1.5">
           <li v-for="r in g.rows" :key="r.id">
             <button
               type="button"

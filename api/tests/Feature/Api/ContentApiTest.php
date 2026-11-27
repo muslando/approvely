@@ -1,6 +1,8 @@
 <?php
 
+use App\Domain\Approval\Exceptions\ContentLockedException;
 use App\Enums\ContentStatus;
+use App\Http\Controllers\Api\ContentController;
 use App\Models\Content;
 use App\Models\ContentTransition;
 use App\Models\Customer;
@@ -227,4 +229,14 @@ describe('list filters', function () {
         // client sees non-drafts of own customer: revision, approved, in_review, published
         $this->actingAs($this->client)->getJson('/api/contents?turn=mine')->assertOk()->assertJsonCount(4, 'data');
     });
+});
+
+it('preserves submitted content when deletion started from a stale draft', function () {
+    [$draft, $manager] = approvalFixture();
+    $this->actingAs($manager);
+    Content::whereKey($draft->id)->update(['status' => ContentStatus::InReview->value]);
+
+    expect(fn () => app(ContentController::class)->destroy($draft))
+        ->toThrow(ContentLockedException::class);
+    expect($draft->fresh()->status)->toBe(ContentStatus::InReview);
 });

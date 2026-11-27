@@ -4,7 +4,7 @@ export interface ChannelMeta { value: ContentType, label: string, group: 'social
 
 /** Channel order, grouping and icon. Social channels use colored brand logos. */
 export const CHANNELS: ChannelMeta[] = [
-  { value: 'instagram', label: 'Instagram', group: 'social', icon: 'i-logos-instagram-icon' },
+  { value: 'instagram', label: 'Instagram', group: 'social', icon: 'i-brand-instagram' },
   { value: 'facebook', label: 'Facebook', group: 'social', icon: 'i-logos-facebook' },
   { value: 'linkedin', label: 'LinkedIn', group: 'social', icon: 'i-logos-linkedin-icon' },
   { value: 'x', label: 'X', group: 'social', icon: 'i-logos-x' },

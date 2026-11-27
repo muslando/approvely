@@ -6,12 +6,22 @@ export interface User {
   id: number
   name: string
   email: string
+  avatar_url: string | null
   role: Role
   role_label: string
   customer: { id: number, name: string } | null
 }
 
+/** /api/users row (team directory). */
+export interface TeamMember extends User {
+  assigned_contents_count: number
+  created_at: string
+}
+
 export interface NamedRef { id: number, name: string }
+
+/** A person reference with an optional profile photo. */
+export interface PersonRef extends NamedRef { avatar_url?: string | null }
 
 export interface Transition {
   id: number
@@ -22,7 +32,7 @@ export interface Transition {
   to: Status
   from_label: string | null
   to_label: string
-  user?: { id: number, name: string, role: Role }
+  user?: { id: number, name: string, avatar_url?: string | null, role: Role }
   note: string | null
   version: number
   body_snapshot: string | null
@@ -48,11 +58,12 @@ export interface Content {
   /** Latest client revision note; only set while status is revision_requested. */
   revision_note?: string | null
   customer?: NamedRef
-  assignee?: NamedRef
+  assignee?: PersonRef
+  /** Moves this user may make right now (server rules); on lists and detail. */
+  allowed_actions: { action: string, to: Status }[]
 }
 
 export interface ContentDetail extends Content {
-  allowed_actions: { action: string, to: Status }[]
   transitions: Transition[]
 }
 
@@ -65,14 +76,20 @@ export interface Customer {
   id: number
   name: string
   contact_email: string | null
-  account_manager: NamedRef | null
-  approvers: { id: number, name: string, email: string }[]
+  account_manager: PersonRef | null
+  approvers: { id: number, name: string, email: string, avatar_url?: string | null }[]
   contents_count: number
 }
 
 export type Period = 'week' | 'month' | 'quarter'
 
 export type StatusCounts = Record<Status, number>
+
+/** In-review contents by days since last submission: [0–1, 2–3, 4–6, 7+]. */
+export interface ReviewAging {
+  buckets: [number, number, number, number]
+  oldest: { id: number, title: string, customer: string | null, days: number } | null
+}
 
 export interface AmDashboard {
   role: 'account_manager'
@@ -82,7 +99,7 @@ export interface AmDashboard {
   kpis: { in_review: number, overdue: number, revision_requested: number, due_this_week: number }
   avg_approval_days: number | null
   first_round_rate: number | null
-  funnel: { created: number, submitted: number, approved: number, published: number }
+  review_aging: ReviewAging
   due_by_day: { date: string, count: number }[]
   urgent: Content[]
   by_customer: { customer: NamedRef, counts: StatusCounts, overdue: number }[]

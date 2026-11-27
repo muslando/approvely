@@ -50,12 +50,12 @@ defineExpose({ focusGeneral: () => generalBox.value?.textareaRef?.focus() })
       block
       color="primary"
       class="mt-3"
-      icon="i-hugeicons-arrow-turn-backward"
+      icon="i-hugeicons-sent"
       :loading="busy"
       :disabled="tooLong || !composed"
       @click="emit('submit', composed)"
     >
-      {{ notes.length ? 'Notlarla revizyon iste' : 'Revizyon iste' }}
+      Revizyon talebini gönder
     </UButton>
   </BaseCard>
 </template>

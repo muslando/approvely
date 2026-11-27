@@ -24,16 +24,29 @@ const scenes = computed(() => text.value.split(/\n+/).map(s => s.trim()).filter(
 const words = computed(() => (text.value ? text.value.split(/\s+/).length : 0))
 
 const POST = new Set<ContentType>(['facebook', 'linkedin', 'x'])
-const frame = 'overflow-hidden rounded-xl bg-white shadow-[0_0_0_1px_#ECEBE9]'
+const frame = 'overflow-hidden rounded-[10px] bg-white shadow-[0_0_0_1px_#ECEBE9]'
 const placeholder = 'relative grid place-items-center bg-[repeating-linear-gradient(135deg,#F4F4F3_0_14px,#EEEEEC_14px_15px)] text-center text-stone-600'
+
+// Engagement rows: real icons, not emoji.
+const ACTIONS: Record<string, { icon: string, label: string }[]> = {
+  x: [{ icon: 'i-hugeicons-bubble-chat', label: '12' }, { icon: 'i-hugeicons-repeat', label: '8' }, { icon: 'i-hugeicons-favourite', label: '64' }, { icon: 'i-hugeicons-analytics-01', label: '2,1B' }],
+  linkedin: [{ icon: 'i-hugeicons-thumbs-up', label: 'Beğen' }, { icon: 'i-hugeicons-bubble-chat', label: 'Yorum yap' }, { icon: 'i-hugeicons-repeat', label: 'Paylaş' }, { icon: 'i-hugeicons-sent', label: 'Gönder' }],
+  facebook: [{ icon: 'i-hugeicons-thumbs-up', label: 'Beğen' }, { icon: 'i-hugeicons-bubble-chat', label: 'Yorum yap' }, { icon: 'i-hugeicons-share-08', label: 'Paylaş' }],
+}
+const actions = computed(() => ACTIONS[props.type] ?? [])
+const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hugeicons-bubble-chat', label: '84' }, { icon: 'i-hugeicons-share-08', label: '31' }]
 </script>
 
 <template>
-  <div class="flex justify-center rounded-xl bg-thead px-3 py-5">
+  <div class="flex justify-center rounded-[10px] bg-thead px-3 py-5">
     <!-- Instagram -->
     <div v-if="type === 'instagram'" class="w-full max-w-[340px]" :class="frame">
       <div class="flex items-center gap-2.5 px-3 py-2.5">
-        <span class="rounded-full bg-linear-to-tr from-amber-400 via-rose-500 to-fuchsia-600 p-[2px]"><BaseAvatar :name="name" :size="26" class="rounded-full ring-2 ring-white" /></span>
+        <span class="grid shrink-0 place-items-center rounded-full bg-linear-to-tr from-amber-400 via-rose-500 to-fuchsia-600 p-[2px]">
+          <span class="grid rounded-full bg-white p-[2px]">
+            <BaseAvatar :name="name" :size="26" />
+          </span>
+        </span>
         <div class="min-w-0 leading-tight"><b class="block truncate text-[13px] font-semibold text-ink">{{ handle }}</b><small class="text-[11px] text-muted">Sponsorlu</small></div>
         <UIcon name="i-hugeicons-more-horizontal" class="ml-auto size-5 text-muted" />
       </div>
@@ -55,7 +68,7 @@ const placeholder = 'relative grid place-items-center bg-[repeating-linear-gradi
         <BaseAvatar :name="name" :size="type === 'x' ? 36 : 40" />
         <div class="min-w-0 leading-tight">
           <b class="block truncate text-[14px] font-semibold text-ink">{{ name }}<span v-if="type === 'x'" class="font-normal text-muted"> @{{ handle }}</span></b>
-          <small class="text-xs text-muted">{{ type === 'linkedin' ? 'Şirket sayfası · Tanıtım' : type === 'facebook' ? 'Sponsorlu · 🌐' : (due ? formatDate(due) : 'Şimdi') }}</small>
+          <small class="flex items-center gap-1 text-xs text-muted">{{ type === 'linkedin' ? 'Şirket sayfası · Tanıtım' : type === 'facebook' ? 'Sponsorlu ·' : (due ? formatDate(due) : 'Şimdi') }}<UIcon v-if="type === 'facebook'" name="i-hugeicons-globe-02" class="size-3" /></small>
         </div>
         <BaseChannelIcon :type="type" :size="18" class="ml-auto" />
       </div>
@@ -63,23 +76,22 @@ const placeholder = 'relative grid place-items-center bg-[repeating-linear-gradi
         <span v-if="empty" class="text-faint">Gönderi metni burada görünecek…</span>
         <template v-else><template v-for="(x, i) in tokens" :key="i"><span v-if="x.tag" :class="type === 'linkedin' ? 'font-medium text-[#0a66c2]' : 'text-sky-700'">{{ x.t }}</span><template v-else>{{ x.t }}</template></template></template>
       </p>
-      <div class="mt-3 aspect-[1.91/1]" :class="[placeholder, type === 'x' && 'mx-4 rounded-2xl ring-1 ring-line-2']">
+      <div class="mt-3 aspect-[1.91/1]" :class="[placeholder, type === 'x' && 'mx-4 rounded-[10px] ring-1 ring-line-2']">
         <div><UIcon name="i-hugeicons-image-01" class="size-6 text-faint" /><b class="mt-1 block px-8 text-[13px] font-semibold text-balance">{{ title || 'Görsel' }}</b></div>
       </div>
-      <div class="flex items-center justify-between px-4 py-2.5 text-xs text-muted" :class="type !== 'x' && 'border-t border-line-2 mt-0'">
-        <template v-if="type === 'x'"><span>💬 12</span><span>🔁 8</span><span>♡ 64</span><span>📊 2,1B</span></template>
-        <template v-else-if="type === 'linkedin'"><span>👍 Beğen</span><span>💬 Yorum yap</span><span>🔁 Paylaş</span><span>➤ Gönder</span></template>
-        <template v-else><span>👍 Beğen</span><span>💬 Yorum yap</span><span>↗ Paylaş</span></template>
+      <div class="flex items-center justify-between px-4 py-2.5 text-xs font-medium text-muted" :class="type !== 'x' && 'border-t border-line-2'">
+        <span v-for="a in actions" :key="a.icon" class="inline-flex items-center gap-1.5"><UIcon :name="a.icon" class="size-4" />{{ a.label }}</span>
       </div>
     </div>
 
     <!-- TikTok (vertical) / YouTube (horizontal): video cover + caption -->
-    <div v-else-if="type === 'tiktok'" class="relative aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-xl bg-ink text-white">
+    <div v-else-if="type === 'tiktok'" class="relative aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-[10px] bg-ink text-white">
       <div class="absolute inset-0 grid place-items-center bg-[repeating-linear-gradient(135deg,#26251E_0_14px,#2e2c25_14px_15px)]">
         <UIcon name="i-hugeicons-play" class="size-10 text-white/70" />
       </div>
-      <div class="absolute top-1/3 right-2.5 flex flex-col items-center gap-3.5 text-[11px]">
-        <BaseAvatar :name="name" :size="34" /><span>♥<br>1,2B</span><span>💬<br>84</span><span>↗<br>31</span>
+      <div class="absolute top-1/3 right-2.5 flex flex-col items-center gap-3.5 text-[11px] font-medium [text-shadow:0_1px_2px_rgb(0_0_0/0.5)]">
+        <BaseAvatar :name="name" :size="34" />
+        <span v-for="a in TIKTOK" :key="a.icon" class="flex flex-col items-center gap-0.5"><UIcon :name="a.icon" class="size-6" />{{ a.label }}</span>
       </div>
       <div class="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 to-transparent px-3 pt-10 pb-3.5">
         <b class="text-[13px] font-semibold">@{{ handle }}</b>
@@ -88,8 +100,8 @@ const placeholder = 'relative grid place-items-center bg-[repeating-linear-gradi
     </div>
 
     <div v-else-if="type === 'youtube'" class="w-full max-w-[480px]">
-      <div class="relative grid aspect-video place-items-center overflow-hidden rounded-xl bg-ink bg-[repeating-linear-gradient(135deg,#26251E_0_14px,#2e2c25_14px_15px)]">
-        <span class="grid h-10 w-14 place-items-center rounded-xl bg-[#ff0000]"><UIcon name="i-hugeicons-play" class="size-5 text-white" /></span>
+      <div class="relative grid aspect-video place-items-center overflow-hidden rounded-[10px] bg-ink bg-[repeating-linear-gradient(135deg,#26251E_0_14px,#2e2c25_14px_15px)]">
+        <span class="grid h-10 w-14 place-items-center rounded-[10px] bg-[#ff0000]"><UIcon name="i-hugeicons-play" class="size-5 text-white" /></span>
         <span class="absolute right-2 bottom-2 rounded bg-black/80 px-1.5 py-0.5 text-[11px] font-medium text-white">0:45</span>
       </div>
       <div class="mt-3 flex gap-3">
@@ -135,7 +147,7 @@ const placeholder = 'relative grid place-items-center bg-[repeating-linear-gradi
 
     <!-- Banner -->
     <div v-else-if="type === 'banner'" class="w-full max-w-[560px] space-y-2.5">
-      <div class="relative flex aspect-[1200/628] flex-col justify-end overflow-hidden rounded-xl bg-ink p-7 text-white">
+      <div class="relative flex aspect-[1200/628] flex-col justify-end overflow-hidden rounded-[10px] bg-ink p-7 text-white">
         <div class="absolute -top-20 -right-16 size-48 rounded-full bg-flame-500/90" />
         <p class="relative text-xs font-medium tracking-[0.1em] text-white/60 uppercase">{{ name }}</p>
         <p class="relative mt-1 max-w-[80%] text-[24px] leading-tight font-semibold tracking-[-0.02em] text-balance">{{ title || 'Banner başlığı' }}</p>

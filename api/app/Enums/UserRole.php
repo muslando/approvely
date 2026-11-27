@@ -11,7 +11,7 @@ enum UserRole: string
     {
         return match ($this) {
             self::AccountManager => 'Hesap yöneticisi',
-            self::Client => 'Müşteri onaycısı',
+            self::Client => 'Onay yetkilisi',
         };
     }
 

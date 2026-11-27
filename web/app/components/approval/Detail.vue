@@ -9,7 +9,7 @@ import type { AnchoredNote } from '~/utils/revisionNote'
  * (or a 422 because someone else moved it) the detail is reloaded and `changed` fires.
  */
 const props = defineProps<{ id: number, mode: 'am' | 'client' }>()
-const emit = defineEmits<{ changed: [] }>()
+const emit = defineEmits<{ changed: [status?: Status] }>()
 
 const { request } = useApi()
 const toast = useToast()
@@ -20,6 +20,7 @@ const { data: content, error, refresh, status: loadStatus } = await useAsyncData
   () => `approval-${props.id}`,
   () => request<ContentDetail>(`/api/contents/${props.id}`),
 )
+const dimmed = useSlowPending(loadStatus)
 const { data: managers } = useAsyncData('managers-options', () =>
   isAm.value ? request<NamedRef[]>('/api/account-managers') : Promise.resolve([] as NamedRef[]), { lazy: true, server: false })
 
@@ -34,6 +35,7 @@ const general = ref('')
 const focusNote = ref<number | null>(null)
 const suggestion = ref<{ body: string, label: string } | null>(null)
 const busy = ref<string | null>(null)
+const justApprovedId = ref<number | null>(null)
 const notesPanel = ref<{ focusGeneral: () => void }>()
 
 function resetLocal() {
@@ -45,11 +47,17 @@ function resetLocal() {
   body.value = c.body ?? ''
   brief.value = c.brief ?? ''
 }
-watch(() => props.id, () => { notes.value = []; general.value = ''; tab.value = 'text' })
-watch(content, resetLocal, { immediate: true })
+watch(() => props.id, () => { justApprovedId.value = null; notes.value = []; general.value = ''; tab.value = 'text' })
 
 // ---- derived
 const canEdit = computed(() => isAm.value && !!content.value?.is_editable)
+
+// open straight into the editor when there's nothing to read yet (Vazgeç still closes it)
+watch(content, () => {
+  resetLocal()
+  if (canEdit.value && !content.value?.body) editing.value = true
+}, { immediate: true })
+
 const awaitingMe = computed(() => !isAm.value && content.value?.status === 'in_review')
 const actions = computed(() => [...(content.value?.allowed_actions ?? [])]
   .sort((a, b) => (ACTION_LABELS[a.action]?.order ?? 1) - (ACTION_LABELS[b.action]?.order ?? 1)))
@@ -65,15 +73,15 @@ const changeSummary = computed(() => {
   if (s.length < 2) return null
   const [pv, pb] = s.at(-2)!
   const [cv, cb] = s.at(-1)!
-  return { from: pv, to: cv, ...diffStats(wordDiff(pb, cb)) }
+  return { from: pv, to: cv, sameText: pb === cb, ...diffStats(wordDiff(pb, cb)) }
 })
 
 const PILL: Record<Status, string> = {
   draft: 'bg-side text-ink-2',
   in_review: 'bg-[#FFF1E6] text-[#9a3412]',
   revision_requested: 'bg-flame-50 text-flame-500',
-  approved: 'bg-[#f0fdf4] text-[#15803d]',
-  published: 'bg-side text-ink-2',
+  approved: 'bg-[#eff6ff] text-[#1d4ed8]',
+  published: 'bg-[#f0fdf4] text-[#15803d]',
 }
 const pillLabel = computed(() => (awaitingMe.value ? 'Onayını bekliyor' : STATUS_META[content.value!.status].label))
 
@@ -81,7 +89,7 @@ const pillLabel = computed(() => (awaitingMe.value ? 'Onayını bekliyor' : STAT
 async function after(updated?: ContentDetail) {
   if (updated) content.value = updated
   else await refresh()
-  emit('changed')
+  emit('changed', content.value?.status)
   nav.refresh().catch(() => {})
 }
 
@@ -91,10 +99,23 @@ async function transition(action: string, to: Status, note?: string) {
     notesPanel.value?.focusGeneral()
     return
   }
-  busy.value = action
+  if (busy.value) return
+  busy.value = action === 'approve' ? 'confirming-approval' : action
   try {
+    if (action === 'approve') {
+      const id = props.id
+      const accepted = await confirm({
+        title: 'İçeriği onaylıyor musun?',
+        description: `“${content.value?.title}” için onay vereceksin. Ardından ajans bu içeriği yayımlayabilir.`,
+        confirmLabel: 'İçeriği onayla',
+        tone: 'neutral',
+      })
+      if (!accepted || id !== props.id) return
+      busy.value = action
+    }
     if (editing.value && !(await save(true))) return
     const updated = await request<ContentDetail>(`/api/contents/${props.id}/transitions`, { method: 'POST', body: { to, note: note || null } })
+    if (action === 'approve' && updated.id === props.id) justApprovedId.value = updated.id
     notes.value = []
     general.value = ''
     toast.add({ title: updated.status_label, color: 'success' })
@@ -151,8 +172,9 @@ function editSuggestion() {
   editing.value = true
 }
 
+const confirm = useConfirm()
 async function remove() {
-  if (!confirm('Bu taslak silinsin mi?')) return
+  if (!(await confirm({ title: 'Taslak silinsin mi?', description: `“${content.value?.title}” kalıcı olarak silinecek. Bu işlem geri alınamaz.`, confirmLabel: 'Sil' }))) return
   try {
     await request(`/api/contents/${props.id}`, { method: 'DELETE' })
     toast.add({ title: 'Taslak silindi', color: 'success' })
@@ -168,7 +190,7 @@ async function remove() {
     <BaseEmpty icon="i-hugeicons-file-not-found" title="İçerik bulunamadı" description="Silinmiş olabilir ya da erişiminiz yok." />
   </div>
 
-  <article v-else-if="content" class="px-4 pt-5 pb-10 sm:px-8 lg:px-[34px] lg:pt-6" :class="loadStatus === 'pending' && 'opacity-60'">
+  <article v-else-if="content" class="px-4 pt-5 pb-10 sm:px-8 lg:px-[34px] lg:pt-6" :class="['transition-opacity duration-200', dimmed && 'opacity-60']">
     <!-- head -->
     <header>
       <span class="inline-flex items-center gap-[7px] rounded-full px-2.5 py-1 text-xs font-medium" :class="PILL[content.status]">
@@ -176,13 +198,13 @@ async function remove() {
       </span>
       <h1 class="mt-3 text-[28px] leading-[1.1] font-bold tracking-[-0.03em] text-balance text-ink sm:text-[34px]">{{ content.title }}</h1>
       <div class="mt-3.5 flex flex-wrap gap-2">
-        <BaseChip v-if="isAm"><span class="size-[7px] rounded-full bg-flame-500" />{{ content.customer?.name }}</BaseChip>
+        <BaseChip v-if="isAm" :avatar="!!content.customer"><BaseCustomerMark v-if="content.customer" :id="content.customer.id" :size="18" />{{ content.customer?.name }}</BaseChip>
         <BaseChip><BaseChannelIcon :type="content.type" :size="14" label /></BaseChip>
         <BaseChip v-if="content.version">v{{ content.version }}</BaseChip>
         <BaseChip :tone="content.is_overdue ? 'danger' : 'default'">
           {{ isAm ? 'Teslim' : 'Yayın' }} {{ formatDate(content.due_date) }}<template v-if="content.is_overdue"> · {{ dueLabel(content.due_date, true) }}</template>
         </BaseChip>
-        <BaseChip><BaseAvatar :name="content.assignee?.name" :size="18" />{{ content.assignee?.name }}<template v-if="!isAm"> · ajans</template></BaseChip>
+        <BaseChip avatar><BaseAvatar :name="content.assignee?.name" :src="content.assignee?.avatar_url" :size="18" />{{ content.assignee?.name }}<template v-if="!isAm"> · ajans</template></BaseChip>
       </div>
     </header>
 
@@ -199,19 +221,23 @@ async function remove() {
         >
           Notu AI ile uygula
         </UButton>
-        <UButton v-if="canEdit && !editing" variant="outline" icon="i-hugeicons-edit-02" @click="editing = true; tab = 'text'">Metni düzenle</UButton>
-        <UButton v-if="content.status === 'draft'" variant="ghost" icon="i-hugeicons-delete-02" @click="remove">Sil</UButton>
+        <UButton v-if="canEdit" variant="outline" icon="i-hugeicons-edit-02" :disabled="editing" @click="editing = true; tab = 'text'">Metni düzenle</UButton>
+        <UButton v-if="content.status === 'draft'" color="error" variant="ghost" icon="i-hugeicons-delete-02" @click="remove">Sil</UButton>
         <span v-if="content.status === 'in_review'" class="inline-flex items-center gap-1.5 text-[13px] text-muted">
           <UIcon name="i-hugeicons-hourglass" class="size-4 text-flame-400" />Müşteri onayında, {{ waitingFor(content.updated_at) }}
         </span>
       </template>
       <span v-else-if="changeSummary" class="flex flex-wrap gap-x-2 text-[12.5px] text-muted">
-        <span>v{{ changeSummary.from }} → v{{ changeSummary.to }}:</span>
-        <b class="font-medium text-[#15803d]">+{{ changeSummary.added }} kelime</b>
-        <span class="text-[#b91c1c]">−{{ changeSummary.removed }} kelime</span>
+        <span v-if="changeSummary.sameText">v{{ changeSummary.to }} · Önceki sürümle aynı metin.</span>
+        <template v-else>
+          <span>v{{ changeSummary.from }} → v{{ changeSummary.to }}:</span>
+          <b class="font-medium text-[#15803d]">+{{ changeSummary.added }} kelime</b>
+          <span class="text-[#b91c1c]">−{{ changeSummary.removed }} kelime</span>
+        </template>
       </span>
 
       <div class="ml-auto flex flex-wrap gap-2">
+        <slot v-if="content.status === 'approved' && justApprovedId === content.id" name="after-approval" />
         <UButton
           v-for="a in actions"
           :key="a.action"
@@ -231,7 +257,7 @@ async function remove() {
       <div class="flex min-w-0 flex-col gap-4">
         <section v-if="isAm && content.status === 'revision_requested' && lastRevision" class="rounded-[14px] border border-[#fde0cc] bg-flame-50 px-[18px] py-4">
           <div class="flex items-center gap-2.5">
-            <BaseAvatar :name="lastRevision.user?.name" tone="client" :size="24" class="rounded-full ring-2 ring-white" />
+            <BaseAvatar :name="lastRevision.user?.name" :src="lastRevision.user?.avatar_url" tone="client" :size="24" class="rounded-full ring-2 ring-white" />
             <p class="text-xs text-muted">
               <b class="text-[13px] font-semibold text-ink">{{ lastRevision.user?.name }}</b>
               · {{ content.customer?.name }} · {{ formatDateTime(lastRevision.created_at) }} · v{{ lastRevision.version }} için
@@ -255,9 +281,8 @@ async function remove() {
           <template #header>
             <BaseSegmented
               v-model="tab"
-              size="sm"
               label="Görünüm"
-              :options="[{ value: 'text', label: 'Metin' }, { value: 'preview', label: 'Önizleme', icon: 'i-hugeicons-view' }]"
+              :options="[{ value: 'text', label: 'Metin', icon: 'i-hugeicons-text-align-left' }, { value: 'preview', label: 'Önizleme', icon: 'i-hugeicons-view' }]"
             />
             <span class="text-right text-xs text-muted">
               <template v-if="tab === 'preview'">{{ channel(content.type).label }} önizlemesi</template>
@@ -277,11 +302,12 @@ async function remove() {
           <div v-else-if="editing" class="space-y-3">
             <div v-if="content.status === 'draft'" class="flex items-end gap-2">
               <UFormField label="Brief" size="sm" class="flex-1">
-                <UTextarea v-model="brief" :rows="1" autoresize placeholder="Ne anlatılmalı?" class="w-full" />
+                <UTextarea v-model="brief" :rows="1" autoresize size="md" placeholder="Ne anlatılmalı?" class="w-full" />
               </UFormField>
               <UButton variant="outline" icon="i-hugeicons-ai-magic" :disabled="!brief.trim()" :loading="busy === 'ai-draft'" @click="ai('draft')">AI ile yaz</UButton>
             </div>
             <UTextarea v-model="body" :rows="10" autoresize class="w-full" :ui="{ base: 'text-[15px] leading-[1.7]' }" placeholder="İçerik metni…" />
+            <ComposeImagePrompt :key="content.id" :type="content.type" :brief="brief" :body="body" :title="info.title" :tone="content.tone" :note="lastRevision?.note" />
             <div class="flex justify-end gap-2">
               <UButton variant="ghost" @click="resetLocal">Vazgeç</UButton>
               <UButton :loading="busy === 'save'" @click="save().then(ok => ok && (editing = false))">Kaydet</UButton>
@@ -300,7 +326,7 @@ async function remove() {
           </template>
         </BaseCard>
 
-        <BaseCard v-if="hasDiff" :title="isAm ? 'Sürümler' : 'Önceki sürümden farklar'" class="bg-[#FCFCFB]">
+        <BaseCard v-if="hasDiff && (isAm || !changeSummary?.sameText)" :title="isAm ? 'Sürümler' : 'Önceki sürümden farklar'" class="bg-[#FCFCFB]">
           <ApprovalVersionDiff :transitions="content.transitions" :current-body="content.body ?? ''" />
         </BaseCard>
       </div>
@@ -316,7 +342,7 @@ async function remove() {
           :busy="busy === 'request_revision'"
           @submit="n => transition('request_revision', 'revision_requested', n)"
         />
-        <ApprovalInfo v-model:draft="info" :content="content" :mode="mode" :editing="editing" :managers="managers ?? []" />
+        <ApprovalInfo v-if="isAm" v-model:draft="info" :content="content" :mode="mode" :editing="editing" :managers="managers ?? []" />
         <BaseCard title="Geçmiş" :meta="`${content.transitions.length} kayıt`">
           <ApprovalTimeline :items="content.transitions" />
         </BaseCard>

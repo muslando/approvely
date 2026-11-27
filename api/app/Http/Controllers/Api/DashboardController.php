@@ -95,11 +95,52 @@ class DashboardController extends Controller
             'customer_id' => $customerId,
             'avg_approval_days' => $metrics->avgApprovalDays(),
             'first_round_rate' => $metrics->firstRoundRate(),
-            'funnel' => $metrics->funnel(),
+            'review_aging' => $this->reviewAging($base()),
             'due_by_day' => $dueByDay,
             'kpis' => $kpis,
             'urgent' => ContentResource::collection($urgent)->resolve(),
             'by_customer' => $byCustomer,
+        ];
+    }
+
+    /**
+     * Contents currently in review, bucketed by days since their last submission
+     * (0–1, 2–3, 4–6, 7+), plus the longest-waiting one.
+     *
+     * @param  Builder<Content>  $contents
+     */
+    private function reviewAging(Builder $contents): array
+    {
+        $waiting = $contents->where('status', S::InReview->value)
+            ->addSelect(['submitted_at' => ContentTransition::query()->select('created_at')
+                ->whereColumn('content_id', 'contents.id')
+                ->where('to_status', S::InReview->value)
+                ->latest('created_at')->latest('id')->limit(1)])
+            ->with('customer')
+            ->get()
+            ->map(fn (Content $c) => [
+                'content' => $c,
+                'days' => (int) floor(now()->diffInSeconds($c->submitted_at ?? $c->updated_at, true) / 86400),
+            ])
+            ->sortByDesc('days')->values();
+
+        $buckets = [0, 0, 0, 0];
+        foreach ($waiting as $w) {
+            $buckets[match (true) {
+                $w['days'] <= 1 => 0, $w['days'] <= 3 => 1, $w['days'] <= 6 => 2, default => 3
+            }]++;
+        }
+
+        $oldest = $waiting->first();
+
+        return [
+            'buckets' => $buckets,
+            'oldest' => $oldest ? [
+                'id' => $oldest['content']->id,
+                'title' => $oldest['content']->title,
+                'customer' => $oldest['content']->customer?->name,
+                'days' => $oldest['days'],
+            ] : null,
         ];
     }
 

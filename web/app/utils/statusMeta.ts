@@ -5,8 +5,8 @@ export const STATUS_META: Record<Status, { label: string, hex: string }> = {
   draft: { label: 'Taslak', hex: '#D6D3D1' },
   in_review: { label: 'Onayda', hex: '#F7A577' },
   revision_requested: { label: 'Revizyon istendi', hex: '#F15A0F' },
-  approved: { label: 'Onaylandı', hex: '#16A34A' },
-  published: { label: 'Yayında', hex: '#26251E' },
+  approved: { label: 'Onaylandı', hex: '#3B82F6' }, // blue: ready, not live yet
+  published: { label: 'Yayında', hex: '#16A34A' }, // green: live, done
 }
 
 export const STATUS_ORDER: Status[] = ['draft', 'in_review', 'revision_requested', 'approved', 'published']

@@ -1,8 +1,15 @@
-/** Customer identity colour (logo circle, sidebar dot): stable per name, from a muted palette + flame. */
-export const CUSTOMER_TONES = ['#F15A0F', '#57534E', '#A8A29E', '#26251E']
+/**
+ * Customer identity gradient (sidebar avatar, customer cards).
+ * Hue walks the colour wheel by the golden angle per customer id, so every customer
+ * gets a visibly different hue (no hash collisions) and the same customer always looks the same.
+ */
+const GOLDEN_ANGLE = 137.508
 
-export function customerTone(name: string): string {
-  let h = 0
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
-  return CUSTOMER_TONES[h % CUSTOMER_TONES.length]!
+export function customerHue(id: number): number {
+  return Math.round((((id * GOLDEN_ANGLE) % 360) + 360) % 360)
+}
+
+export function customerGradient(id: number): string {
+  const h = customerHue(id)
+  return `linear-gradient(135deg, oklch(0.84 0.13 ${h}) 0%, oklch(0.62 0.19 ${(h + 40) % 360}) 100%)`
 }

@@ -54,3 +54,11 @@ it('allows changing the customer while still a draft', function () {
         ->assertOk()
         ->assertJsonPath('customer.id', $other->id);
 });
+
+it('hides revision edits when the submitted snapshot is missing', function () {
+    [$content, , $client] = approvalFixture(ContentStatus::RevisionRequested);
+    $content->update(['body' => 'Unsubmitted edit']);
+
+    $this->actingAs($client)->getJson("/api/contents/{$content->id}")
+        ->assertOk()->assertJsonPath('body', null);
+});

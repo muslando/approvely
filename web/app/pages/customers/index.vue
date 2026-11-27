@@ -60,8 +60,9 @@ async function save() {
   finally { saving.value = false }
 }
 
+const confirm = useConfirm()
 async function remove(c: Customer) {
-  if (!confirm(`${c.name} silinsin mi?`)) return
+  if (!(await confirm({ title: `${c.name} silinsin mi?`, description: 'Müşteri kalıcı olarak silinecek. İçeriği veya yetkilisi olan müşteriler silinemez.', confirmLabel: 'Sil' }))) return
   try {
     await request(`/api/customers/${c.id}`, { method: 'DELETE' })
     toast.add({ title: 'Müşteri silindi', color: 'success' })
@@ -82,7 +83,7 @@ const menu = (c: Customer) => [[
 <template>
   <UDashboardPanel id="customers">
     <template #body>
-      <BasePageHeader title="Müşteriler" :subtitle="`${customers?.length ?? 0} firma · sorumlu hesap yöneticileri ve onaycılar`">
+      <BasePageHeader title="Müşteriler" :subtitle="`${customers?.length ?? 0} firma`">
         <template #actions>
           <UButton icon="i-hugeicons-add-01" @click="openForm()">Yeni müşteri</UButton>
         </template>
@@ -97,7 +98,7 @@ const menu = (c: Customer) => [[
       <div v-else class="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
         <article v-for="c in customers" :key="c.id" class="flex flex-col rounded-[14px] bg-white p-[18px] ring-1 ring-line">
           <header class="flex items-center gap-3">
-            <span class="grid size-[38px] shrink-0 place-items-center rounded-full text-[15px] font-bold text-white" :style="{ background: customerTone(c.name) }">{{ c.name.charAt(0).toLocaleUpperCase('tr') }}</span>
+            <BaseCustomerMark :id="c.id" :size="38" />
             <div class="min-w-0 flex-1">
               <NuxtLink :to="`/contents?customer_id=${c.id}`" class="block truncate text-[15px] font-semibold text-ink hover:underline">{{ c.name }}</NuxtLink>
               <small class="block truncate text-xs text-muted">{{ c.contact_email || 'E-posta yok' }}</small>
@@ -107,23 +108,53 @@ const menu = (c: Customer) => [[
             </UDropdownMenu>
           </header>
 
-          <div class="mt-4 flex h-1.5 gap-0.5 overflow-hidden rounded bg-line-2">
-            <i v-for="s in STATUS_ORDER.filter(s => countsFor(c.id)[s])" :key="s" :style="{ flex: countsFor(c.id)[s], background: STATUS_META[s].hex }" />
+          <div class="mt-2 flex h-6 items-stretch gap-0.5">
+            <UTooltip
+              v-for="s in STATUS_ORDER.filter(s => countsFor(c.id)[s])"
+              :key="s"
+              :text="`${STATUS_META[s].label} · ${countsFor(c.id)[s]} içerik`"
+            >
+              <span
+                class="flex items-center first:rounded-l last:rounded-r"
+                :style="{ flex: countsFor(c.id)[s] }"
+              >
+                <i class="h-1.5 w-full rounded-[inherit]" :style="{ background: STATUS_META[s].hex }" />
+              </span>
+            </UTooltip>
           </div>
-          <dl class="mt-3.5 grid grid-cols-4 text-xs text-muted">
-            <div><dd class="text-lg font-semibold text-ink">{{ countsFor(c.id).draft }}</dd><dt>Taslak</dt></div>
-            <div><dd class="text-lg font-semibold text-ink">{{ countsFor(c.id).in_review }}</dd><dt>Onayda</dt></div>
-            <div><dd class="text-lg font-semibold" :class="countsFor(c.id).revision_requested ? 'text-flame-500' : 'text-ink'">{{ countsFor(c.id).revision_requested }}</dd><dt>Revizyon</dt></div>
-            <div><dd class="text-lg font-semibold text-ink">{{ countsFor(c.id).published }}</dd><dt>Yayında</dt></div>
+          <dl class="mt-1 grid grid-cols-5 gap-1 text-xs text-muted">
+            <div v-for="s in STATUS_ORDER" :key="s" class="flex flex-col">
+              <dt>{{ s === 'revision_requested' ? 'Revizyon' : STATUS_META[s].label }}</dt>
+              <dd class="order-first text-lg font-semibold" :class="s === 'revision_requested' && countsFor(c.id)[s] ? 'text-flame-500' : 'text-ink'">
+                {{ countsFor(c.id)[s] }}
+              </dd>
+            </div>
           </dl>
 
-          <footer class="mt-4 flex items-center justify-between gap-3 border-t border-line-2 pt-3.5 text-[12.5px] text-muted">
-            <span class="truncate">Sorumlu: <b class="font-medium text-ink">{{ c.account_manager?.name ?? '—' }}</b></span>
-            <span v-if="c.approvers.length" class="flex shrink-0 -space-x-1.5" :title="c.approvers.map(a => a.name).join(', ')">
-              <BaseAvatar v-for="a in c.approvers.slice(0, 4)" :key="a.id" :name="a.name" tone="client" :size="24" class="rounded-full ring-2 ring-white" />
-            </span>
-            <span v-else class="shrink-0 text-faint">Onaycı yok</span>
-          </footer>
+          <!-- Two named sides so "Sorumlu" can't be read as the client's person -->
+          <dl class="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2.5 border-t border-line-2 pt-3.5 text-[12.5px]">
+            <dt class="text-muted">Hesap yöneticisi</dt>
+            <dd class="flex min-w-0 items-center gap-2 font-medium text-ink">
+              <template v-if="c.account_manager">
+                <BaseAvatar :name="c.account_manager.name" :src="c.account_manager.avatar_url" :size="22" />
+                <span class="truncate">{{ c.account_manager.name }}</span>
+              </template>
+              <span v-else class="font-normal text-faint">Atanmadı</span>
+            </dd>
+
+            <dt class="text-muted">{{ c.approvers.length > 1 ? 'Müşteri yetkilileri' : 'Müşteri yetkilisi' }}</dt>
+            <dd class="flex min-w-0 items-center gap-2 font-medium text-ink">
+              <template v-if="c.approvers.length">
+                <span class="flex shrink-0 -space-x-1.5">
+                  <BaseAvatar v-for="a in c.approvers.slice(0, 3)" :key="a.id" :name="a.name" :src="a.avatar_url" tone="client" :size="22" class="rounded-full ring-2 ring-white" />
+                </span>
+                <span class="truncate" :title="c.approvers.map(a => a.name).join(', ')">
+                  {{ c.approvers[0]!.name }}<span v-if="c.approvers.length > 1" class="font-normal text-muted"> +{{ c.approvers.length - 1 }}</span>
+                </span>
+              </template>
+              <span v-else class="font-normal text-faint">Yok</span>
+            </dd>
+          </dl>
         </article>
       </div>
 

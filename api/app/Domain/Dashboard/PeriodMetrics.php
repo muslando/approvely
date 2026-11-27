@@ -63,26 +63,10 @@ class PeriodMetrics
         return (int) round(100 * ($approved->count() - $revised->count()) / $approved->count());
     }
 
-    /** @return array{created:int, submitted:int, approved:int, published:int} */
-    public function funnel(): array
-    {
-        return [
-            'created' => (clone $this->contents)->where('created_at', '>=', $this->from)->count(),
-            'submitted' => $this->distinctReached(S::InReview),
-            'approved' => $this->distinctReached(S::Approved),
-            'published' => $this->distinctReached(S::Published),
-        ];
-    }
-
     /** @return Collection<int, ContentTransition> */
     private function approvals(): Collection
     {
         return $this->transitions()->where('to_status', S::Approved->value)->get();
-    }
-
-    private function distinctReached(S $status): int
-    {
-        return $this->transitions()->where('to_status', $status->value)->distinct()->count('content_id');
     }
 
     /** @return Builder<ContentTransition> */

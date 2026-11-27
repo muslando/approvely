@@ -19,11 +19,11 @@ const groups = [
         type="button"
         role="radio"
         :aria-checked="model === c.value"
-        class="press inline-flex h-8 items-center gap-1.5 rounded-[9px] bg-white px-2.5 text-[13px] font-medium transition-shadow focus-visible:outline-2 focus-visible:outline-ink"
-        :class="model === c.value ? 'text-ink shadow-[0_0_0_1.5px_var(--color-ink)]' : 'text-stone-600 shadow-[0_0_0_1px_var(--color-line)] hover:text-ink'"
+        class="compose-choice"
+        :class="model === c.value ? 'bg-side text-ink shadow-[0_0_0_1px_var(--color-ink)]' : 'bg-white text-stone-600 shadow-[0_0_0_1px_var(--color-line)] hover:text-ink'"
         @click="model = c.value"
       >
-        <BaseChannelIcon :type="c.value" :size="15" />{{ c.label }}
+        <BaseChannelIcon :type="c.value" :size="15" /><span>{{ c.label }}</span>
       </button>
     </div>
   </div>

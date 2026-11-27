@@ -14,7 +14,7 @@ const select = (id: number) => router.replace({ query: { id } })
 </script>
 
 <template>
-  <UDashboardPanel id="queue" :ui="{ body: 'p-0 sm:p-0 sm:pt-0 sm:pb-0 gap-0 lg:overflow-hidden' }">
+  <UDashboardPanel id="queue" :ui="{ body: 'p-0 sm:p-0 sm:pt-0 sm:pb-0 gap-0 lg:[scrollbar-gutter:auto] lg:overflow-hidden' }">
     <template #body>
       <div v-if="!activeId" class="p-4 sm:p-8">
         <BaseCard>
@@ -25,8 +25,8 @@ const select = (id: number) => router.replace({ query: { id } })
       </div>
       <div v-else class="lg:grid lg:h-full lg:grid-cols-[300px_minmax(0,1fr)]">
         <ApprovalQueue :groups="groups" :active-id="activeId" title="Kuyruk" @select="select" />
-        <div class="min-w-0 lg:overflow-y-auto">
-          <ApprovalDetail :id="activeId" mode="am" @changed="refresh" />
+        <div class="min-w-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
+          <ApprovalDetail :id="activeId" mode="am" @changed="refresh()" />
         </div>
       </div>
     </template>

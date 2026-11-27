@@ -22,25 +22,65 @@ class DemoSeeder extends Seeder
     public const ACCOUNTS = [
         'elif@ajans.test' => 'Elif Aksoy',
         'can@ajans.test' => 'Can Demir',
+        'zeynep@ajans.test' => 'Zeynep Arslan',
+        'mert@ajans.test' => 'Mert Yılmaz',
         'ayse@deltaotel.test' => 'Ayşe Kaya',
+        'deniz@deltaotel.test' => 'Deniz Öztürk',
         'burak@akdenizgida.test' => 'Burak Şahin',
-        'selin@mavitekstil.test' => 'Selin Aydın',
+        'kerem@akdenizgida.test' => 'Kerem Aslan',
+        'selin@egetekstil.test' => 'Selin Aydın',
+        'ece@egetekstil.test' => 'Ece Polat',
+    ];
+
+    /** Profile photos (email => URL) from randomuser.me's public portrait set. */
+    public const AVATARS = [
+        'elif@ajans.test' => 'https://randomuser.me/api/portraits/women/44.jpg',
+        'can@ajans.test' => 'https://randomuser.me/api/portraits/men/32.jpg',
+        'zeynep@ajans.test' => 'https://randomuser.me/api/portraits/women/26.jpg',
+        'mert@ajans.test' => 'https://randomuser.me/api/portraits/men/75.jpg',
+        'ayse@deltaotel.test' => 'https://randomuser.me/api/portraits/women/68.jpg',
+        'deniz@deltaotel.test' => 'https://randomuser.me/api/portraits/men/22.jpg',
+        'burak@akdenizgida.test' => 'https://randomuser.me/api/portraits/men/46.jpg',
+        'kerem@akdenizgida.test' => 'https://randomuser.me/api/portraits/men/52.jpg',
+        'selin@egetekstil.test' => 'https://randomuser.me/api/portraits/women/65.jpg',
+        'ece@egetekstil.test' => 'https://randomuser.me/api/portraits/women/90.jpg',
     ];
 
     public function __construct(private readonly TransitionService $transitions) {}
 
+    public static function password(): ?string
+    {
+        $password = config('demo.password');
+
+        if (app()->environment('local', 'testing')) {
+            return $password ?: 'test-only-demo-password';
+        }
+
+        return is_string($password) && trim($password) !== '' && $password !== 'test-only-demo-password'
+            ? $password : null;
+    }
+
     public function run(): void
     {
-        $elif = $this->user(self::ACCOUNTS['elif@ajans.test'], 'elif@ajans.test', UserRole::AccountManager);
-        $can = $this->user(self::ACCOUNTS['can@ajans.test'], 'can@ajans.test', UserRole::AccountManager);
+        if (self::password() === null) {
+            return;
+        }
+
+        $elif = $this->user('elif@ajans.test', UserRole::AccountManager);
+        $can = $this->user('can@ajans.test', UserRole::AccountManager);
+        $this->user('zeynep@ajans.test', UserRole::AccountManager);
+        $this->user('mert@ajans.test', UserRole::AccountManager);
 
         $delta = Customer::create(['name' => 'Delta Otel', 'contact_email' => 'pazarlama@deltaotel.test', 'account_manager_id' => $elif->id]);
         $akdeniz = Customer::create(['name' => 'Akdeniz Gıda', 'contact_email' => 'iletisim@akdenizgida.test', 'account_manager_id' => $elif->id]);
-        $mavi = Customer::create(['name' => 'Mavi Tekstil', 'contact_email' => 'marka@mavitekstil.test', 'account_manager_id' => $can->id]);
+        $ege = Customer::create(['name' => 'Ege Tekstil', 'contact_email' => 'marka@egetekstil.test', 'account_manager_id' => $can->id]);
 
-        $ayse = $this->user(self::ACCOUNTS['ayse@deltaotel.test'], 'ayse@deltaotel.test', UserRole::Client, $delta);
-        $burak = $this->user(self::ACCOUNTS['burak@akdenizgida.test'], 'burak@akdenizgida.test', UserRole::Client, $akdeniz);
-        $selin = $this->user(self::ACCOUNTS['selin@mavitekstil.test'], 'selin@mavitekstil.test', UserRole::Client, $mavi);
+        $ayse = $this->user('ayse@deltaotel.test', UserRole::Client, $delta);
+        $burak = $this->user('burak@akdenizgida.test', UserRole::Client, $akdeniz);
+        $selin = $this->user('selin@egetekstil.test', UserRole::Client, $ege);
+        $this->user('deniz@deltaotel.test', UserRole::Client, $delta);
+        $this->user('kerem@akdenizgida.test', UserRole::Client, $akdeniz);
+        $this->user('ece@egetekstil.test', UserRole::Client, $ege);
 
         $now = now();
 
@@ -104,10 +144,10 @@ class DemoSeeder extends Seeder
                     null],
                 ['Zeytinyağı ipucu — X', T::X, S::Published, -6,
                     'Kısa ipucu: zeytinyağı nasıl saklanır.',
-                    "Zeytinyağını ışıktan ve ısıdan uzak, kapağı sıkıca kapalı saklayın; tazeliği aylarca korunur. 🫒 #AkdenizGıda"],
+                    'Zeytinyağını ışıktan ve ısıdan uzak, kapağı sıkıca kapalı saklayın; tazeliği aylarca korunur. 🫒 #AkdenizGıda'],
             ], $now, assigneeOverride: [5 => $can]);
 
-            $this->contents($mavi, $can, $selin, [
+            $this->contents($ege, $can, $selin, [
                 ['Kış koleksiyonu lookbook', T::Blog, S::InReview, 4,
                     'Kış koleksiyonu lookbook yazısı; kumaş ve renk paleti vurgusu.',
                     "Bu kış koleksiyonumuzda toprak tonları ve yün karışımlı kumaşlar başrolde.\n\n## Renk paleti\nKestane, hardal ve antrasit.\n\n## Kumaşlar\nYerli üretim yün karışımlar ve organik pamuk."],
@@ -116,7 +156,7 @@ class DemoSeeder extends Seeder
                     "Black Friday'de tüm koleksiyonda %40'a varan indirim\nSadece 27–30 Kasım"],
                 ['Instagram: kumaş hikâyesi', T::Instagram, S::RevisionRequested, 2,
                     'Bir kumaşın iplikten mağazaya yolculuğu. Kurumsal ama sıcak.',
-                    "🧵 Bir kazağın hikâyesi iplikle başlar…\n\nDenizli'deki atölyemizde dokunan kumaşlarımız, ustalarımızın elinden geçerek size ulaşıyor. #MaviTekstil",
+                    "🧵 Bir kazağın hikâyesi iplikle başlar…\n\nDenizli'deki atölyemizde dokunan kumaşlarımız, ustalarımızın elinden geçerek size ulaşıyor. #EgeTekstil",
                     'Ton daha kurumsal olmalı, emoji kullanmayalım.'],
                 ['B2B bayi e-postası', T::Email, S::Approved, 3,
                     'Bayilere yeni sezon sipariş takvimi duyurusu.',
@@ -129,7 +169,7 @@ class DemoSeeder extends Seeder
                     "Sahne 1 — Görüntü: Sabah, fabrika kapısı açılıyor. / Dış ses: \"Her gün 400 kişi aynı kapıdan geçiyor.\"\nSahne 2 — Görüntü: Dokuma tezgâhları. / Dış ses: \"Ve her biri bir hikâye dokuyor.\""],
                 ['Yeni koleksiyon — TikTok', T::TikTok, S::InReview, 5,
                     'Kış koleksiyonu için 30 saniyelik kombin videosu; genç kitle.',
-                    "Kanca: \"3 parça, 5 kombin. Hazır mısın?\"\nSahne 1 — Hardal kazak + antrasit pantolon.\nSahne 2 — Aynı kazak, kestane etekle.\nSahne 3 — Yün palto ile dış mekân.\nKapanış: \"Hepsi yerli üretim.\"\n\nAçıklama: Kış koleksiyonu mağazalarda ve online. #MaviTekstil #KışKombini #YerliÜretim"],
+                    "Kanca: \"3 parça, 5 kombin. Hazır mısın?\"\nSahne 1 — Hardal kazak + antrasit pantolon.\nSahne 2 — Aynı kazak, kestane etekle.\nSahne 3 — Yün palto ile dış mekân.\nKapanış: \"Hepsi yerli üretim.\"\n\nAçıklama: Kış koleksiyonu mağazalarda ve online. #EgeTekstil #KışKombini #YerliÜretim"],
                 ['Atölye belgeseli — YouTube', T::YouTube, S::Draft, 15,
                     'Denizli atölyesini anlatan 5 dakikalık mini belgesel için başlık ve açıklama.',
                     null],
@@ -196,12 +236,13 @@ class DemoSeeder extends Seeder
         };
     }
 
-    private function user(string $name, string $email, UserRole $role, ?Customer $customer = null): User
+    private function user(string $email, UserRole $role, ?Customer $customer = null): User
     {
         return User::create([
-            'name' => $name,
+            'name' => self::ACCOUNTS[$email],
             'email' => $email,
-            'password' => config('demo.password'),
+            'avatar_url' => self::AVATARS[$email],
+            'password' => self::password(),
             'role' => $role,
             'customer_id' => $customer?->id,
         ]);

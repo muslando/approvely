@@ -2,6 +2,8 @@
 
 use App\Domain\Ai\AiUnavailableException;
 use App\Domain\Ai\ContentDrafter;
+use App\Domain\Ai\FakeDrafter;
+use App\Domain\Ai\GeminiDrafter;
 use App\Domain\Approval\TransitionService;
 use App\Enums\ContentStatus;
 use App\Models\User;
@@ -81,10 +83,10 @@ it('returns 503 ai_unavailable when the driver fails', function () {
 
 it('binds the driver from config', function () {
     config(['ai.driver' => 'gemini']);
-    expect(app(ContentDrafter::class))->toBeInstanceOf(App\Domain\Ai\GeminiDrafter::class);
+    expect(app(ContentDrafter::class))->toBeInstanceOf(GeminiDrafter::class);
 
     config(['ai.driver' => 'fake']);
-    expect(app(ContentDrafter::class))->toBeInstanceOf(App\Domain\Ai\FakeDrafter::class);
+    expect(app(ContentDrafter::class))->toBeInstanceOf(FakeDrafter::class);
 });
 
 it('enforces a global daily AI limit when configured', function () {
@@ -105,4 +107,22 @@ it('has no daily AI limit by default', function () {
     foreach (range(1, 10) as $_) {
         $this->actingAs($am)->postJson('/api/ai/draft', ['type' => 'blog', 'brief' => 'x'])->assertOk();
     }
+});
+
+it('removes emoji from a revision suggestion when the client asks', function () {
+    [$content, $am] = approvalFixture(ContentStatus::Draft);
+    $note = 'Ton daha kurumsal olmalı, emoji kullanmayalım.';
+
+    $this->actingAs($am)
+        ->postJson("/api/contents/{$content->id}/ai/revise", ['body' => '🧵🇹🇷👩🏽‍💻1️⃣ 2026 #EgeTekstil', 'note' => $note])
+        ->assertOk()
+        ->assertJsonPath('body', "2026 #EgeTekstil\n\n[Revizyon uygulandı: {$note}]");
+});
+
+it('generates a visual prompt from the current text without a brief', function () {
+    $result = $this->actingAs(User::factory()->accountManager()->create())
+        ->postJson('/api/ai/draft', ['purpose' => 'image_prompt', 'type' => 'instagram', 'body' => 'Sahilde gün batımı'])
+        ->assertOk();
+
+    expect($result->json('body'))->toContain('Instagram', 'Sahilde gün batımı', 'görsel');
 });

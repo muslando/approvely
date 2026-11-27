@@ -16,7 +16,7 @@ const parts = computed(() => (props.current.trim() ? wordDiff(props.current, pro
       </span>
       <span class="text-xs text-muted">{{ label ?? 'kaydedilmedi' }}</span>
     </header>
-    <p class="mt-3 max-h-80 overflow-y-auto text-[14.5px] leading-[1.75] whitespace-pre-line text-pretty text-[#33312c]">
+    <p class="mt-3 max-h-80 overflow-y-auto [scrollbar-gutter:stable] text-[14.5px] leading-[1.75] whitespace-pre-line text-pretty text-[#33312c]">
       <template v-for="(p, i) in parts" :key="i">
         <ins v-if="p.type === 'add'" class="rounded-[3px] bg-flame-100 px-0.5 no-underline">{{ p.text }}</ins>
         <del v-else-if="p.type === 'del'" class="text-faint">{{ p.text }}</del>

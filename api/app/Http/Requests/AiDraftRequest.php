@@ -13,7 +13,10 @@ class AiDraftRequest extends FormRequest
     {
         return [
             'type' => ['required', Rule::enum(ContentType::class)],
-            'brief' => ['required', 'string', 'max:4000'],
+            'purpose' => ['sometimes', Rule::in(['image_prompt'])],
+            'body' => ['nullable', 'string', 'max:20000'],
+            'note' => ['nullable', 'string', 'max:20000'],
+            'brief' => [$this->input('purpose') === 'image_prompt' ? 'required_without:body' : 'required', 'nullable', 'string', 'max:4000'],
             'tone' => ['nullable', 'string', 'max:100'],
             'title' => ['nullable', 'string', 'max:200'],
         ];
@@ -23,9 +26,12 @@ class AiDraftRequest extends FormRequest
     {
         return new DraftRequest(
             type: ContentType::from($this->validated('type')),
-            brief: $this->validated('brief'),
+            brief: (string) $this->validated('brief'),
             tone: $this->validated('tone'),
             title: $this->validated('title'),
+            imagePrompt: $this->validated('purpose') === 'image_prompt',
+            body: $this->validated('body'),
+            note: $this->validated('note'),
         );
     }
 }

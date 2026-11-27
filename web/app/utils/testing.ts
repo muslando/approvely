@@ -5,7 +5,7 @@ export function content(over: Partial<Content> & { id: number }): Content {
   return {
     title: `İçerik ${over.id}`, type: 'instagram', type_label: 'Instagram', status: 'draft', status_label: 'Taslak',
     is_editable: true, due_date: '2026-12-01', is_overdue: false, version: 1, tone: null, brief: null, body: null,
-    published_at: null, updated_at: '2026-11-26T10:00:00+03:00', assignee: { id: 1, name: 'Elif Aksoy' },
+    published_at: null, updated_at: '2026-11-26T10:00:00+03:00', assignee: { id: 1, name: 'Elif Aksoy' }, allowed_actions: [],
     ...over,
   }
 }

@@ -11,16 +11,17 @@ use Illuminate\Support\Facades\Hash;
 it('creates the demo accounts, customers and every status', function () {
     $this->seed(DemoSeeder::class);
 
-    foreach (['elif@ajans.test', 'can@ajans.test', 'ayse@deltaotel.test', 'burak@akdenizgida.test', 'selin@mavitekstil.test'] as $email) {
+    foreach (['elif@ajans.test', 'can@ajans.test', 'ayse@deltaotel.test', 'burak@akdenizgida.test', 'selin@egetekstil.test'] as $email) {
         $user = User::where('email', $email)->first();
         expect($user)->not->toBeNull()
-            ->and(Hash::check('test-only-demo-password', $user->password))->toBeTrue();
+            ->and(Hash::check('test-only-demo-password', $user->password))->toBeTrue()
+            ->and($user->avatar_url)->toStartWith('https://');
     }
 
-    expect(Customer::pluck('name')->all())->toEqualCanonicalizing(['Delta Otel', 'Akdeniz Gıda', 'Mavi Tekstil']);
+    expect(Customer::pluck('name')->all())->toEqualCanonicalizing(['Delta Otel', 'Akdeniz Gıda', 'Ege Tekstil']);
 
     foreach (Customer::all() as $customer) {
-        expect($customer->approvers()->count())->toBe(1)
+        expect($customer->approvers()->count())->toBe(2)
             ->and($customer->contents()->count())->toBeGreaterThanOrEqual(6);
     }
 

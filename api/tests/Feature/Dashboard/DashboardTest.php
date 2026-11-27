@@ -2,6 +2,7 @@
 
 use App\Enums\ContentStatus as S;
 use App\Models\Content;
+use App\Models\ContentTransition;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -64,7 +65,7 @@ it('never includes drafts or other customers for a client', function () {
 
 describe('period metrics', function () {
     beforeEach(function () {
-        $this->move = fn (Content $c, ?S $from, S $to, string $at) => \App\Models\ContentTransition::factory()->create([
+        $this->move = fn (Content $c, ?S $from, S $to, string $at) => ContentTransition::factory()->create([
             'content_id' => $c->id, 'from_status' => $from, 'to_status' => $to,
             'user_id' => $this->am->id, 'created_at' => Carbon::parse($at, 'Europe/Istanbul'),
         ]);
@@ -84,19 +85,26 @@ describe('period metrics', function () {
 
         expect($res->json('period'))->toBe('month')
             ->and($res->json('avg_approval_days'))->toEqual(1.5)
-            ->and($res->json('first_round_rate'))->toBe(50)
-            ->and($res->json('funnel'))->toBe(['created' => 7, 'submitted' => 2, 'approved' => 2, 'published' => 0]);
+            ->and($res->json('first_round_rate'))->toBe(50);
     });
 
-    it('counts distinct contents in the funnel', function () {
-        $a = Content::factory()->status(S::InReview)->create(['customer_id' => $this->delta->id, 'assignee_id' => $this->am->id]);
-        ($this->move)($a, S::Draft, S::InReview, '2026-11-24 10:00');
-        ($this->move)($a, S::InReview, S::RevisionRequested, '2026-11-25 10:00');
-        ($this->move)($a, S::RevisionRequested, S::InReview, '2026-11-26 10:00');
+    it('buckets in-review contents by days since their last submission', function () {
+        $make = fn (string $title) => Content::factory()->status(S::InReview)->create(['customer_id' => $this->delta->id, 'assignee_id' => $this->am->id, 'title' => $title]);
+        $fresh = $make('Taze');
+        $resent = $make('Yeniden gönderilen');
+        $old = $make('Bekleyen');
+        ($this->move)($fresh, S::Draft, S::InReview, '2026-11-26 12:00');
+        ($this->move)($resent, S::Draft, S::InReview, '2026-11-10 10:00');
+        ($this->move)($resent, S::RevisionRequested, S::InReview, '2026-11-24 09:00');
+        ($this->move)($old, S::Draft, S::InReview, '2026-11-18 10:00');
+        Content::where('status', S::InReview->value)->whereNotIn('id', [$fresh->id, $resent->id, $old->id])
+            ->update(['updated_at' => Carbon::parse('2026-11-22 10:00', 'Europe/Istanbul')]);
 
-        $res = $this->actingAs($this->am)->getJson('/api/dashboard?period=week')->assertOk();
+        $res = $this->actingAs($this->am)->getJson('/api/dashboard')->assertOk();
 
-        expect($res->json('funnel.submitted'))->toBe(1);
+        // fresh 0d, resent 3d, old 9d; the two seeded reviews have no transition → updated_at, 5d
+        expect($res->json('review_aging.buckets'))->toBe([1, 1, 2, 1])
+            ->and($res->json('review_aging.oldest'))->toBe(['id' => $old->id, 'title' => 'Bekleyen', 'customer' => 'Delta Otel', 'days' => 9]);
     });
 
     it('returns null metrics when nothing was approved in the period', function () {

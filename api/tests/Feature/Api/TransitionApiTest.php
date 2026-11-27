@@ -73,3 +73,19 @@ it('exposes allowed_actions per role on the detail', function () {
         ->assertOk()
         ->assertJsonPath('allowed_actions', []);
 });
+
+it('exposes allowed_actions on the list too (board drag & drop)', function () {
+    [$content, $am, $client] = approvalFixture(ContentStatus::InReview);
+
+    $this->actingAs($client)->getJson('/api/contents')
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $content->id)
+        ->assertJsonPath('data.0.allowed_actions', [
+            ['action' => 'approve', 'to' => 'approved'],
+            ['action' => 'request_revision', 'to' => 'revision_requested'],
+        ]);
+
+    $this->actingAs($am)->getJson('/api/contents')
+        ->assertOk()
+        ->assertJsonPath('data.0.allowed_actions', []);
+});

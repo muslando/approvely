@@ -10,18 +10,37 @@ const user = useSanctumUser<User>()
 const { request } = useApi()
 const isAm = computed(() => user.value?.role === 'account_manager')
 const sidebarOpen = ref(false)
+const sidebarCollapsed = ref(false)
 
 // ⌘K: jump to a page or a content. No visible chrome; keyboard only.
 const searchOpen = useState('search-open', () => false)
+const searchTerm = ref('')
+// × clears the typed text first; on an empty field it closes the palette.
+const clearOrCloseSearch = () => {
+  if (searchTerm.value) searchTerm.value = ''
+  else searchOpen.value = false
+}
 const { data: searchContents } = useAsyncData(
   'search-contents',
   () => request<Paginated<Content>>('/api/contents', { query: { per_page: 100 } }),
   { server: false, lazy: true },
 )
-const pages = computed(() => (isAm.value
-  ? [['Özet', '/'], ['İçerikler', '/contents'], ['Onay kuyruğu', '/queue'], ['Takvim', '/calendar'], ['Hareketler', '/activity'], ['Müşteriler', '/customers'], ['Yeni içerik', '/contents/new']]
-  : [['Onayımı bekleyen', '/review'], ['Tüm içerikler', '/contents'], ['Takvim', '/calendar']]
-).map(([label, to]) => ({ label, to })))
+const pages = computed(() => isAm.value
+  ? [
+      { label: 'Özet', to: '/', icon: 'i-hugeicons-dashboard-square-02' },
+      { label: 'Onay kuyruğu', to: '/queue', icon: 'i-hugeicons-task-done-01' },
+      { label: 'İçerikler', to: '/contents', icon: 'i-hugeicons-files-02' },
+      { label: 'Takvim', to: '/calendar', icon: 'i-hugeicons-calendar-03' },
+      { label: 'Hareketler', to: '/activity', icon: 'i-hugeicons-activity-01' },
+      { label: 'Müşteriler', to: '/customers', icon: 'i-hugeicons-building-03' },
+      { label: 'Kullanıcılar', to: '/users', icon: 'i-hugeicons-user-group' },
+      { label: 'Yeni içerik', to: '/contents/new', icon: 'i-hugeicons-add-01' },
+    ]
+  : [
+      { label: 'Onayımı bekleyen', to: '/review', icon: 'i-hugeicons-task-done-01' },
+      { label: 'Tüm içerikler', to: '/contents', icon: 'i-hugeicons-files-02' },
+      { label: 'Takvim', to: '/calendar', icon: 'i-hugeicons-calendar-03' },
+    ])
 const groups = computed(() => [
   { id: 'pages', label: 'Sayfalar', items: pages.value },
   {
@@ -33,6 +52,7 @@ const groups = computed(() => [
 
 defineShortcuts({
   meta_k: () => { searchOpen.value = !searchOpen.value },
+  meta_b: () => { sidebarCollapsed.value = !sidebarCollapsed.value },
   'g-o': () => navigateTo(isAm.value ? '/' : '/review'),
   'g-i': () => navigateTo('/contents'),
   'g-t': () => navigateTo('/calendar'),
@@ -44,14 +64,19 @@ defineShortcuts({
   <UDashboardGroup unit="rem" class="bg-side">
     <UDashboardSidebar
       v-model:open="sidebarOpen"
+      v-model:collapsed="sidebarCollapsed"
+      collapsible
       :default-size="15.5"
       :min-size="15.5"
       :max-size="15.5"
+      :collapsed-size="4.5"
       class="border-e-0 bg-side"
       :ui="{ body: 'p-0', header: 'hidden', footer: 'hidden' }"
       mode="slideover"
     >
-      <ShellSidebar @navigate="sidebarOpen = false" />
+      <template #default="{ collapsed, collapse }">
+        <ShellSidebar :collapsed="collapsed" @navigate="sidebarOpen = false" @collapse="collapse" />
+      </template>
     </UDashboardSidebar>
 
     <div class="flex min-w-0 flex-1 flex-col">
@@ -62,6 +87,35 @@ defineShortcuts({
       <slot />
     </div>
 
-    <UDashboardSearch v-model:open="searchOpen" :groups="groups" placeholder="Sayfa ya da içerik ara…" :color-mode="false" shortcut="meta_k" />
+    <!-- Result rows match the sidebar rows (9px radius, same paddings) instead of the theme's pill-ish highlight -->
+    <UDashboardSearch
+      v-model:open="searchOpen"
+      v-model:search-term="searchTerm"
+      :groups="groups"
+      placeholder="Sayfa ya da içerik ara…"
+      :color-mode="false"
+      shortcut="meta_k"
+      :ui="{
+        group: 'p-2 space-y-0.5',
+        label: 'px-2.5 pt-1.5 pb-2 text-[11px] font-medium tracking-[0.06em] text-faint uppercase',
+        item: 'items-center px-2.5 py-2 gap-2.5 text-sm before:inset-0 before:rounded-[9px] data-highlighted:before:bg-side',
+        itemLeadingIcon: 'size-4 text-stone-500 group-data-highlighted:not-group-data-disabled:text-stone-500',
+        itemLabelBase: 'text-ink',
+        itemLabelSuffix: 'ms-2 text-faint',
+      }"
+    >
+      <template #close="{ ui }">
+        <UButton
+          variant="ghost"
+          color="neutral"
+          size="md"
+          square
+          icon="i-hugeicons-cancel-01"
+          :aria-label="searchTerm ? 'Aramayı temizle' : 'Kapat'"
+          :class="ui.close()"
+          @click="clearOrCloseSearch"
+        />
+      </template>
+    </UDashboardSearch>
   </UDashboardGroup>
 </template>

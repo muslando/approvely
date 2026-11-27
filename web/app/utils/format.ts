@@ -8,6 +8,13 @@ export function initials(name?: string | null): string {
 const dateFmt = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' })
 const dateTimeFmt = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
+const dateLongFmt = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
+
+/** "14 Aralık 2026" — for inputs where the year must be visible. */
+export function formatDateLong(iso: string): string {
+  return dateLongFmt.format(new Date(`${iso.slice(0, 10)}T12:00:00`))
+}
+
 export function formatDate(iso: string): string {
   // due dates are calendar days (YYYY-MM-DD); parse as local noon to avoid TZ drift
   return dateFmt.format(new Date(`${iso.slice(0, 10)}T12:00:00`))

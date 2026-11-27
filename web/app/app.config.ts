@@ -1,7 +1,32 @@
 // Primary buttons are ink-black (color="neutral"); `flame` is the single accent
 // (needs action, revision, AI, data viz) — spec §5.
+
+/**
+ * Dropdown / context menus.
+ * - Icons one step down (theme: 20px icon on 14px text at md), matching the button override.
+ * - Icon colour is fixed: the theme brightens it on highlight, we keep normal = hover
+ *   (row background already signals hover). Colored rows (e.g. error) stay full-strength.
+ *   Classes here are appended after the theme's (tv `extend`), so they win the merge.
+ */
+// Literal class strings (not built at runtime) so Tailwind's scanner picks them up.
+const menuTheme = {
+  slots: { item: 'items-center before:rounded-[8px]' },
+  variants: {
+    size: { md: { itemLeadingIcon: 'size-4' }, lg: { itemLeadingIcon: 'size-[18px]' } },
+    active: { false: { itemLeadingIcon: 'text-muted group-data-highlighted:text-muted group-data-[state=open]:text-muted' } },
+  },
+  compoundVariants: [
+    { color: 'error' as const, active: false, class: { itemLeadingIcon: 'text-error group-data-highlighted:text-error group-data-[state=open]:text-error' } },
+  ],
+}
+
+const backdrop = 'bg-black/30 supports-backdrop-filter:backdrop-blur-sm'
+
 export default defineAppConfig({
   ui: {
+    modal: { variants: { overlay: { true: { overlay: backdrop } } } },
+    slideover: { slots: { overlay: backdrop } },
+    drawer: { slots: { overlay: backdrop } },
     colors: {
       primary: 'flame',
       neutral: 'stone',
@@ -26,7 +51,7 @@ export default defineAppConfig({
       error: 'i-hugeicons-cancel-circle',
       external: 'i-hugeicons-arrow-up-right-01',
       eye: 'i-hugeicons-view',
-      eyeOff: 'i-hugeicons-view-off',
+      eyeOff: 'i-hugeicons-view-off-slash',
       info: 'i-hugeicons-information-circle',
       loading: 'i-hugeicons-loading-03',
       menu: 'i-hugeicons-menu-01',
@@ -41,18 +66,34 @@ export default defineAppConfig({
       warning: 'i-hugeicons-alert-02',
     },
     button: {
-      slots: { base: 'press font-medium rounded-[10px]' },
+      slots: { base: 'font-medium rounded-[10px]' },
+      // Icons one step smaller than Nuxt UI's defaults so they sit at text weight, not above it.
+      variants: {
+        size: {
+          xs: { leadingIcon: 'size-3', trailingIcon: 'size-3' },
+          sm: { leadingIcon: 'size-3.5', trailingIcon: 'size-3.5' },
+          md: { leadingIcon: 'size-4', trailingIcon: 'size-4' },
+          lg: { leadingIcon: 'size-4', trailingIcon: 'size-4' },
+          xl: { leadingIcon: 'size-5', trailingIcon: 'size-5' },
+        },
+      },
       defaultVariants: { color: 'neutral', size: 'md' },
     },
-    input: { defaultVariants: { size: 'md' } },
-    select: { defaultVariants: { size: 'md' } },
-    selectMenu: { defaultVariants: { size: 'md' } },
-    textarea: { defaultVariants: { size: 'md' } },
+    // Fields share the button's 10px corners (theme default rounded-md ≈ 15px reads as a pill next to buttons).
+    input: { slots: { base: 'rounded-[10px]' }, defaultVariants: { size: 'md' } },
+    // Option rows: icon + label vertically centred; highlight 8px corners, not the theme's pill (--ui-radius makes rounded-md ~15px on 30px rows).
+    select: { slots: { base: 'rounded-[10px]', item: 'items-center before:rounded-[8px]' }, defaultVariants: { size: 'md' } },
+    selectMenu: { slots: { base: 'rounded-[10px]', item: 'items-center before:rounded-[8px]' }, defaultVariants: { size: 'md' } },
+    inputMenu: { slots: { base: 'rounded-[10px]', item: 'items-center before:rounded-[8px]' } },
+    dropdownMenu: menuTheme,
+    contextMenu: menuTheme,
+    commandPalette: { slots: { item: 'items-center before:rounded-[8px]' } },
+    textarea: { slots: { base: 'rounded-[10px]' }, defaultVariants: { size: 'md' } },
     // Floating white panel on the grey shell (layout "A").
     dashboardPanel: {
       slots: {
         root: 'min-h-0 h-[calc(100svh-3.25rem)] lg:h-[calc(100svh-1rem)] lg:my-2 lg:me-2 bg-white lg:rounded-[14px] lg:ring-1 lg:ring-line-2 overflow-hidden',
-        body: 'gap-7 p-4 sm:px-8 sm:pt-7 sm:pb-12 *:shrink-0',
+        body: '[scrollbar-gutter:stable] gap-7 p-4 sm:px-8 sm:pt-7 sm:pb-12 *:shrink-0',
       },
     },
   },

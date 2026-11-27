@@ -10,6 +10,7 @@ const route = useRoute()
 const router = useRouter()
 const { request } = useApi()
 
+const weekdays = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar']
 const today = istanbulDate(new Date())
 const view = computed<'month' | 'week'>(() => (route.query.view === 'week' ? 'week' : 'month'))
 const month = computed(() => (/^\d{4}-\d{2}$/.test(String(route.query.m)) ? String(route.query.m) : today.slice(0, 7)))
@@ -27,6 +28,7 @@ const { data, status } = await useAsyncData(
   () => request<Paginated<Content>>('/api/contents', { query: { due_from: range.value.from, due_to: range.value.to, per_page: 100 } }),
   { watch: [range] },
 )
+const dimmed = useSlowPending(status)
 const byDay = computed(() => {
   const map = new Map<string, Content[]>()
   for (const c of data.value?.data ?? []) map.set(c.due_date, [...(map.get(c.due_date) ?? []), c])
@@ -59,7 +61,7 @@ defineShortcuts({ arrowleft: () => go(-1), arrowright: () => go(1) })
   <UDashboardPanel id="calendar">
     <template #body>
       <BasePageHeader title="Takvim">
-        <template #subtitle><span class="first-letter:uppercase">{{ title }}</span> · teslim tarihine göre</template>
+        <template #subtitle><span class="font-medium text-ink first-letter:uppercase">{{ title }}</span> · teslim tarihine göre</template>
         <template #actions>
           <BaseSegmented v-model="viewModel" label="Görünüm" :options="[{ value: 'week', label: 'Hafta' }, { value: 'month', label: 'Ay' }]" />
           <UFieldGroup>
@@ -70,9 +72,14 @@ defineShortcuts({ arrowleft: () => go(-1), arrowright: () => go(1) })
         </template>
       </BasePageHeader>
 
-      <div class="overflow-x-auto" :class="status === 'pending' && 'opacity-60 transition-opacity'">
+      <div class="overflow-x-auto" :class="['transition-opacity duration-200', dimmed && 'opacity-60']">
         <div class="grid min-w-[760px] grid-cols-7 overflow-hidden rounded-[14px] border border-line">
-          <div v-for="d in ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']" :key="d" class="border-b border-line-2 bg-thead px-3 py-[9px] text-xs font-medium text-muted">{{ d }}</div>
+          <div
+            v-for="(day, index) in weekdays"
+            :key="day"
+            class="border-b border-line-2 bg-thead px-3 py-[9px] text-xs font-medium text-muted"
+            :class="index < weekdays.length - 1 && 'border-r'"
+          >{{ day }}</div>
           <div
             v-for="(c, i) in cells"
             :key="c.date"
@@ -87,12 +94,12 @@ defineShortcuts({ arrowleft: () => go(-1), arrowright: () => go(1) })
               <li v-for="item in (byDay.get(c.date) ?? []).slice(0, LIMIT)" :key="item.id">
                 <NuxtLink
                   :to="`/contents/${item.id}`"
-                  class="flex items-center gap-1.5 rounded-[7px] px-[7px] py-1 hover:ring-1 hover:ring-line"
-                  :class="item.is_overdue ? 'bg-late-bg text-[#b42318]' : 'bg-thead text-ink'"
+                  class="flex items-center gap-1.5 rounded-[7px] bg-thead px-[7px] py-1 text-ink hover:ring-1 hover:ring-line"
                   :title="`${item.title} · ${item.customer?.name ?? ''} · ${STATUS_META[item.status].label}`"
                 >
                   <span class="size-[7px] shrink-0 rounded-full" :style="{ background: STATUS_META[item.status].hex }" />
                   <span class="truncate">{{ item.title }}</span>
+                  <span v-if="item.is_overdue" class="ml-auto shrink-0 rounded bg-late-bg px-1 text-[11px] font-medium text-late">Gecikti</span>
                 </NuxtLink>
               </li>
               <li v-if="(byDay.get(c.date)?.length ?? 0) > LIMIT">
@@ -109,6 +116,7 @@ defineShortcuts({ arrowleft: () => go(-1), arrowright: () => go(1) })
                       >
                         <span class="size-[7px] shrink-0 rounded-full" :style="{ background: STATUS_META[item.status].hex }" />
                         <span class="truncate">{{ item.title }}</span>
+                        <span v-if="item.is_overdue" class="ml-auto shrink-0 rounded bg-late-bg px-1 text-[11px] font-medium text-late">Gecikti</span>
                       </NuxtLink>
                     </div>
                   </template>

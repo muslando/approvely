@@ -11,5 +11,8 @@ final readonly class DraftRequest
         public string $brief,
         public ?string $tone,
         public ?string $title,
+        public bool $imagePrompt = false,
+        public ?string $body = null,
+        public ?string $note = null,
     ) {}
 }

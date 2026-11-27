@@ -14,14 +14,14 @@ it('lets an AM list, create, update customers', function () {
         ->assertJsonPath('0.name', 'Delta Otel')
         ->assertJsonPath('0.contents_count', 2);
 
-    $id = $this->actingAs($am)->postJson('/api/customers', ['name' => 'Mavi Tekstil', 'account_manager_id' => $am->id])
+    $id = $this->actingAs($am)->postJson('/api/customers', ['name' => 'Ege Tekstil', 'account_manager_id' => $am->id])
         ->assertCreated()
         ->assertJsonPath('account_manager.id', $am->id)
         ->json('id');
 
-    $this->actingAs($am)->patchJson("/api/customers/{$id}", ['name' => 'Mavi Tekstil A.Ş.'])
+    $this->actingAs($am)->patchJson("/api/customers/{$id}", ['name' => 'Ege Tekstil A.Ş.'])
         ->assertOk()
-        ->assertJsonPath('name', 'Mavi Tekstil A.Ş.');
+        ->assertJsonPath('name', 'Ege Tekstil A.Ş.');
 });
 
 it('refuses to delete a customer with contents', function () {

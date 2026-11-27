@@ -44,6 +44,16 @@ class AiController extends Controller
             note: $note,
         ));
 
-        return response()->json($result->toArray());
+        $suggestion = $result->toArray();
+        if (preg_match('/\b(?:emojisiz|emoji(?:leri|ler|yi)?\s+(?:hiç\s+)?(?:kullanmayalım|kullanma|kullanmayın|kullanılmasın|olmasın|istemiyorum|istemiyoruz|eklemeyin|kaldırın|kaldır|çıkarın))\b/iu', $note)) {
+            // Remove whole graphemes so joined emoji, flags and keycaps leave no fragments.
+            $clean = preg_replace_callback('/\X/u', static fn ($match) => preg_match(
+                '/[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\x{20E3}]/u',
+                $match[0],
+            ) ? '' : $match[0], $result->body);
+            $suggestion['body'] = trim($clean);
+        }
+
+        return response()->json($suggestion);
     }
 }

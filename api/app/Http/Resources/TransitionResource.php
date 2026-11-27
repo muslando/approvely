@@ -23,6 +23,7 @@ class TransitionResource extends JsonResource
             'user' => $this->whenLoaded('user', fn () => [
                 'id' => $this->user->id,
                 'name' => $this->user->name,
+                'avatar_url' => $this->user->avatar_url,
                 'role' => $this->user->role->value,
             ]),
             'note' => $this->note,

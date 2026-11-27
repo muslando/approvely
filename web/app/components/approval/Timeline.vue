@@ -38,7 +38,7 @@ const rows = computed(() => (props.limit ? props.items.slice(0, props.limit) : p
   <ol class="relative">
     <li v-for="(r, i) in rows" :key="r.t.id" class="relative grid grid-cols-[28px_1fr] gap-2.5 pb-4 last:pb-0">
       <span v-if="i < rows.length - 1" class="absolute top-[32px] bottom-1 left-[13.5px] w-px bg-line" aria-hidden="true" />
-      <BaseAvatar :name="r.t.user?.name" :tone="r.tone" :status="r.t.to" />
+      <BaseAvatar :name="r.t.user?.name" :src="r.t.user?.avatar_url" :tone="r.tone" :status="r.t.to" />
       <div class="min-w-0 pt-0.5 text-[13px] leading-snug">
         <p class="text-pretty">
           <b class="font-medium text-ink">{{ r.who }}</b>
@@ -48,10 +48,10 @@ const rows = computed(() => (props.limit ? props.items.slice(0, props.limit) : p
             <NuxtLink :to="`/contents/${r.t.content_id}`" class="font-medium text-ink hover:underline">{{ r.t.content_title }}</NuxtLink>
           </template>
         </p>
-        <p class="mt-0.5 text-xs text-faint">
+        <p class="mt-0.5 text-xs" :class="showContent ? 'text-muted' : 'text-faint'">
           {{ formatDateTime(r.t.created_at) }}<template v-if="r.t.version"> · v{{ r.t.version }}</template><template v-if="showContent && r.t.content_customer"> · {{ r.t.content_customer }}</template>
         </p>
-        <q v-if="r.t.note" class="mt-1.5 block rounded-lg bg-side px-2.5 py-1.5 text-[12.5px] whitespace-pre-line text-stone-600 before:content-none after:content-none">{{ r.t.note }}</q>
+        <q v-if="r.t.note" class="mt-1.5 block rounded-[8px] bg-side px-2.5 py-1.5 text-[12.5px] whitespace-pre-line text-stone-600 before:content-none after:content-none">{{ r.t.note }}</q>
       </div>
     </li>
   </ol>

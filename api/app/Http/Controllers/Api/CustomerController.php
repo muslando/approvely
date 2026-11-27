@@ -49,7 +49,7 @@ class CustomerController extends Controller
 
         if ($customer->contents()->withoutGlobalScopes()->exists() || $customer->approvers()->exists()) {
             return response()->json([
-                'message' => 'İçeriği veya onaycısı olan müşteri silinemez.',
+                'message' => 'İçeriği veya yetkilisi olan müşteri silinemez.',
                 'code' => 'customer_has_contents',
             ], 422);
         }
@@ -65,7 +65,7 @@ class CustomerController extends Controller
         Gate::authorize('viewAny', Customer::class);
 
         return response()->json(
-            User::query()->where('role', UserRole::AccountManager)->orderBy('name')->get(['id', 'name'])
+            User::query()->where('role', UserRole::AccountManager)->orderBy('name')->get(['id', 'name', 'avatar_url'])
         );
     }
 }

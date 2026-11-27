@@ -15,6 +15,7 @@ Müşterinin revizyon notu:
 """
 
 Kurallar:
+- Müşterinin notu format önerilerinden önceliklidir. Emoji istenmiyorsa mevcut metindeki tüm emojileri de kaldır.
 - Yalnızca notta istenenleri değiştir; metnin geri kalanını, tonunu ve yapısını koru.
 - Notta olmayan yeni somut bilgi (fiyat, tarih, indirim) ekleme.
 - Yanıtı yalnızca şu JSON biçiminde ver, başka hiçbir şey ekleme:

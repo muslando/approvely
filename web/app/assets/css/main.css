@@ -31,8 +31,8 @@
   --color-st-draft: #d6d3d1;
   --color-st-review: #f7a577;
   --color-st-revision: #f15a0f;
-  --color-st-approved: #16a34a;
-  --color-st-published: #26251e;
+  --color-st-approved: #3b82f6;
+  --color-st-published: #16a34a;
   --color-late: #d23f2c;
   --color-late-bg: #fef5f4;
 
@@ -66,12 +66,67 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-@layer components {
-  /* Tactile press feedback for buttons and chips. */
-  .press { transition: transform 160ms var(--ease-out); }
-  .press:active { transform: scale(0.97); }
+/* Tailwind v4 resets buttons to cursor:default; clickable controls get a pointer, disabled ones don't. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='menuitem']:not([data-disabled]),
+  [role='option']:not([data-disabled]),
+  [role='tab']:not([data-disabled]),
+  [role='radio']:not([data-disabled]),
+  [role='checkbox']:not([data-disabled]),
+  [role='switch']:not([data-disabled]),
+  summary,
+  label[for],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled='true'],
+  [data-disabled] {
+    cursor: not-allowed;
+  }
+
+  /* Quiet scrollbars: thin pill thumb on a transparent track.
+     WebKit/Blink use the pseudo-elements (setting scrollbar-width there would disable them);
+     Firefox falls back to the standard properties. */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklab, var(--color-muted) 28%, transparent);
+    background-clip: content-box;
+    border: 3px solid transparent;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in oklab, var(--color-muted) 50%, transparent);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in oklab, var(--color-muted) 35%, transparent) transparent;
+    }
+  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .press:active { transform: none; }
+/* iOS Safari zooms into any focused field under 16px. On touch devices force 16px.
+   Unlayered on purpose: beats Tailwind/Nuxt UI utilities (text-sm, text-[15px]) without !important. */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+@utility compose-choice {
+  @apply inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-[9px] px-2.5 py-0 text-[13px] leading-none font-medium transition-[box-shadow,background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ink;
 }

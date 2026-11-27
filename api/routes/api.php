@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\ContentController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\TransitionController;
+use App\Http\Controllers\Api\UserController;
 use App\Models\Content;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +17,7 @@ Route::post('/login', [AuthController::class, 'login']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::patch('/me', [AuthController::class, 'updateProfile']);
     Route::get('/me', [AuthController::class, 'me']);
 
     Route::get('/dashboard', DashboardController::class);
@@ -26,6 +28,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/account-managers', [CustomerController::class, 'accountManagers']);
     Route::apiResource('customers', CustomerController::class)->except('show');
+    Route::apiResource('users', UserController::class)->only(['index', 'store', 'update']);
 
     Route::middleware(['can:useAi,'.Content::class, 'throttle:ai'])->group(function () {
         Route::post('/ai/draft', [AiController::class, 'draft']);

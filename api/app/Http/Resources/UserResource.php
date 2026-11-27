@@ -15,11 +15,14 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            'avatar_url' => $this->avatar_url,
             'role' => $this->role->value,
             'role_label' => $this->role->label(),
             'customer' => $this->whenLoaded('customer', fn () => $this->customer
                 ? ['id' => $this->customer->id, 'name' => $this->customer->name]
                 : null),
+            'assigned_contents_count' => $this->whenCounted('assignedContents'),
+            'created_at' => $this->created_at?->toIso8601String(),
         ];
     }
 }

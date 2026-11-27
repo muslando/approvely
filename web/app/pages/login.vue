@@ -2,23 +2,34 @@
 import { apiErrorMessage } from '~/composables/useApi'
 
 definePageMeta({ layout: false, sanctum: { guestOnly: true } })
-useHead({ title: 'Giriş · Approvely' })
+useHead({ title: 'Giriş · Approvely', htmlAttrs: { class: '[scrollbar-gutter:stable]' } })
 
 const { login } = useSanctumAuth()
 
-// One-click demo logins exist only in development; `import.meta.dev` is false in
+// Demo account shortcuts exist only in development; `import.meta.dev` is false in
 // production builds, so the credentials are tree-shaken out of the live bundle.
 const DEMO = import.meta.dev
   ? {
-      am: { email: 'elif@ajans.test', password: 'test-only-demo-password', label: 'Hesap yöneticisi', hint: 'Elif Aksoy · Ajans' },
-      client: { email: 'ayse@deltaotel.test', password: 'test-only-demo-password', label: 'Müşteri onaycısı', hint: 'Ayşe Kaya · Delta Otel' },
+      am: { email: 'elif@ajans.test', password: __DEMO_PASSWORD__, label: 'Hesap yöneticisi', hint: 'Elif Aksoy · Ajans' },
+      client: { email: 'ayse@deltaotel.test', password: __DEMO_PASSWORD__, label: 'Onay yetkilisi', hint: 'Ayşe Kaya · Delta Otel' },
     }
   : null
 
-const form = reactive({ email: '', password: '' })
+const route = useRoute()
+const router = useRouter()
+
+// `/login?email=…&password=…` prefills the form, so a demo link can be shared.
+const queryValue = (v: unknown) => (typeof v === 'string' ? v : '')
+const form = reactive({ email: queryValue(route.query.email), password: queryValue(route.query.password) })
+
+function prefill(credentials: { email: string, password: string }) {
+  form.email = credentials.email
+  form.password = credentials.password
+  router.replace({ query: { ...route.query, ...credentials } })
+}
 const showPassword = ref(false)
 const loading = ref(false)
-const error = ref<string | null>(null)
+const toast = useToast()
 
 // Free-tier backend sleeps when idle: wake it as soon as the page opens.
 const backendState = ref<'checking' | 'ready' | 'waking'>('checking')
@@ -36,14 +47,13 @@ onMounted(async () => {
   }
 })
 
-async function submit(credentials = form) {
+async function submit() {
   loading.value = true
-  error.value = null
   try {
-    await login({ ...credentials })
+    await login({ ...form })
   }
   catch (e) {
-    error.value = apiErrorMessage(e, 'Giriş yapılamadı.')
+    toast.add({ title: apiErrorMessage(e, 'Giriş yapılamadı.'), color: 'error', icon: 'i-hugeicons-alert-circle' })
   }
   finally {
     loading.value = false
@@ -55,13 +65,14 @@ async function submit(credentials = form) {
 <template>
   <div class="flex min-h-dvh flex-col items-center bg-side">
     <main class="flex w-full flex-1 flex-col items-center justify-center px-5 py-12">
-      <div class="mb-7 flex items-center gap-2.5">
-        <span class="grid size-8 place-items-center rounded-full bg-ink text-sm font-bold text-white">A</span>
+      <div class="mb-6 flex items-center gap-2.5">
+        <BaseLogo :size="32" />
         <span class="text-[17px] font-semibold tracking-[-0.01em] text-ink">Approvely</span>
       </div>
 
-      <div class="w-full max-w-[25rem] rounded-[18px] bg-white px-7 pt-8 pb-7 shadow-[0_0_0_1px_var(--color-line-2),0_1px_2px_rgb(22_19_15/0.03)]">
-        <h1 class="mb-2 text-center text-[26px] font-bold tracking-[-0.03em] text-ink">Giriş yap</h1>
+      <div class="w-full max-w-[25rem] rounded-[18px] bg-white p-5 sm:p-7 shadow-[0_0_0_1px_var(--color-line-2),0_1px_2px_rgb(22_19_15/0.03)]">
+        <h1 class="text-center text-[26px] font-bold tracking-[-0.03em] text-ink">Giriş yap</h1>
+        <p class="mt-1.5 text-center text-sm text-muted">Devam etmek için bilgilerini gir.</p>
 
         <UAlert
           v-if="backendState === 'waking'"
@@ -73,9 +84,8 @@ async function submit(credentials = form) {
           description="Ücretsiz sunucu uyku modundaydı, birkaç saniye içinde hazır olur."
           :ui="{ icon: 'animate-spin' }"
         />
-        <UAlert v-if="error" class="mt-5" color="error" variant="subtle" icon="i-hugeicons-alert-circle" :title="error" />
 
-        <UForm :state="form" class="mt-6 space-y-[18px]" @submit="submit()">
+        <UForm :state="form" class="mt-6 grid gap-4" @submit="submit()">
           <UFormField label="E-posta" name="email">
             <UInput v-model="form.email" type="email" autocomplete="username" placeholder="ornek@ajans.com" icon="i-hugeicons-mail-01" size="lg" class="w-full" required />
           </UFormField>
@@ -96,7 +106,7 @@ async function submit(credentials = form) {
                   variant="ghost"
                   size="sm"
                   square
-                  :icon="showPassword ? 'i-hugeicons-view-off' : 'i-hugeicons-view'"
+                  :icon="showPassword ? 'i-hugeicons-view-off-slash' : 'i-hugeicons-view'"
                   :aria-label="showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'"
                   :aria-pressed="showPassword"
                   @click="showPassword = !showPassword"
@@ -104,21 +114,21 @@ async function submit(credentials = form) {
               </template>
             </UInput>
           </UFormField>
-          <UButton type="submit" block size="lg" :loading="loading" class="!mt-6">Giriş yap</UButton>
+          <UButton type="submit" block size="lg" :loading="loading" class="mt-2">Giriş yap</UButton>
         </UForm>
 
         <template v-if="DEMO">
-          <div class="mt-6 mb-3 flex items-center gap-2.5 text-xs text-faint">
+          <div class="mt-5 mb-3 flex items-center gap-2.5 text-xs text-faint">
             <span class="h-px flex-1 bg-line-2" />Demo hesaplar<span class="h-px flex-1 bg-line-2" />
           </div>
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid gap-2 min-[400px]:grid-cols-2">
             <button
               v-for="(d, key) in DEMO"
               :key="key"
               type="button"
-              class="press rounded-[10px] px-3 py-2.5 text-left ring-1 ring-line transition-colors duration-150 ring-inset hover:bg-side/60 focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-50"
+              class="rounded-[10px] px-3 py-2.5 text-left ring-1 ring-line transition-colors duration-150 ring-inset hover:bg-side/60 focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-50"
               :disabled="loading"
-              @click="submit({ email: d.email, password: d.password })"
+              @click="prefill({ email: d.email, password: d.password })"
             >
               <span class="block text-[13px] font-medium text-ink">{{ d.label }}</span>
               <span class="block truncate text-xs text-muted">{{ d.hint }}</span>

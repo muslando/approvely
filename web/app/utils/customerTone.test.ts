@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { CUSTOMER_TONES, customerTone } from './customerTone'
+import { customerGradient, customerHue } from './customerTone'
 
-describe('customerTone', () => {
-  it('is stable for a name and comes from the palette', () => {
-    expect(customerTone('Delta Otel')).toBe(customerTone('Delta Otel'))
-    expect(CUSTOMER_TONES).toContain(customerTone('Delta Otel'))
+describe('customerGradient', () => {
+  it('is stable for an id', () => {
+    expect(customerGradient(7)).toBe(customerGradient(7))
   })
 
-  it('spreads different names over the palette', () => {
-    const names = ['Akdeniz Gıda', 'Delta Otel', 'Mavi Tekstil', 'Kuzey Kafe', 'Ege Yapı', 'Lara Spa']
-    expect(new Set(names.map(customerTone)).size).toBeGreaterThan(1)
+  it('gives every customer a clearly different hue', () => {
+    const hues = Array.from({ length: 12 }, (_, i) => customerHue(i + 1))
+    for (const [i, a] of hues.entries()) {
+      for (const b of hues.slice(i + 1)) {
+        const d = Math.abs(a - b)
+        expect(Math.min(d, 360 - d)).toBeGreaterThanOrEqual(10)
+      }
+    }
   })
 })

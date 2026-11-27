@@ -43,14 +43,15 @@ class ContentResource extends JsonResource
             'updated_at' => $this->updated_at?->toIso8601String(),
             'revision_note' => $this->status === ContentStatus::RevisionRequested ? $this->latestRevision?->note : null,
             'customer' => $this->whenLoaded('customer', fn () => ['id' => $this->customer->id, 'name' => $this->customer->name]),
-            'assignee' => $this->whenLoaded('assignee', fn () => ['id' => $this->assignee->id, 'name' => $this->assignee->name]),
+            'assignee' => $this->whenLoaded('assignee', fn () => ['id' => $this->assignee->id, 'name' => $this->assignee->name, 'avatar_url' => $this->assignee->avatar_url]),
+            // On lists too, so the board can offer only the moves this user may make (pure rule check, no queries).
+            'allowed_actions' => array_map(
+                fn (TransitionRule $rule) => ['action' => $rule->action, 'to' => $rule->to->value],
+                TransitionRules::allowedFor($this->resource, $request->user()),
+            ),
         ];
 
         if ($this->detailed) {
-            $data['allowed_actions'] = array_map(
-                fn (TransitionRule $rule) => ['action' => $rule->action, 'to' => $rule->to->value],
-                TransitionRules::allowedFor($this->resource, $request->user()),
-            );
             $data['transitions'] = TransitionResource::collection(
                 $this->transitions()->with('user')
                     // Draft-era history (creation row, draft text) is never shown to clients.
@@ -75,6 +76,6 @@ class ContentResource extends JsonResource
 
         return $this->transitions()
             ->where('to_status', ContentStatus::InReview->value)
-            ->value('body_snapshot') ?? $this->body;
+            ->value('body_snapshot');
     }
 }

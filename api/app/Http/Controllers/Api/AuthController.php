@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -47,6 +48,13 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return response()->noContent();
+    }
+
+    public function updateProfile(UpdateProfileRequest $request): UserResource
+    {
+        $request->user()->update($request->validated());
+
+        return $this->me($request);
     }
 
     public function me(Request $request): UserResource

@@ -93,18 +93,20 @@ async function save(andSubmit: boolean) {
   <form class="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_400px]" @submit.prevent="save(false)">
     <div class="min-w-0 space-y-5">
       <UFormField label="Müşteri" :error="errors.customer_id">
-        <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Müşteri">
+        <!-- Same chip + leading-column grid as ComposeChannelPicker so both pickers start on one line -->
+        <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Müşteri">
+          <span class="w-[92px] shrink-0 text-xs text-faint">Firma</span>
           <button
             v-for="c in customers ?? []"
             :key="c.id"
             type="button"
             role="radio"
             :aria-checked="state.customer_id === c.id"
-            class="press h-8 rounded-[9px] bg-white px-3 text-[13px] font-medium transition-shadow"
-            :class="state.customer_id === c.id ? 'text-ink shadow-[0_0_0_1.5px_var(--color-ink)]' : 'text-stone-600 shadow-[0_0_0_1px_var(--color-line)] hover:text-ink'"
+            class="compose-choice"
+            :class="state.customer_id === c.id ? 'bg-side text-ink shadow-[0_0_0_1px_var(--color-ink)]' : 'bg-white text-stone-600 shadow-[0_0_0_1px_var(--color-line)] hover:text-ink'"
             @click="state.customer_id = c.id"
           >
-            {{ c.name }}
+            <BaseCustomerMark :id="c.id" :size="15" /><span>{{ c.name }}</span>
           </button>
         </div>
       </UFormField>
@@ -121,10 +123,10 @@ async function save(andSubmit: boolean) {
         <UTextarea v-model="state.brief" :rows="3" autoresize class="w-full" placeholder="Ne anlatılmalı? Tarih, fiyat, vurgulanacaklar…" />
       </UFormField>
 
-      <div class="flex flex-wrap items-center gap-3 rounded-xl border border-[#fde0cc] bg-flame-50 px-3.5 py-3 text-[13px] text-[#7c2d0a]">
+      <div class="flex flex-wrap items-center gap-3 rounded-[12px] border border-[#fde0cc] bg-flame-50 px-3.5 py-3 text-[13px] text-[#7c2d0a]">
         <UIcon name="i-hugeicons-ai-magic" class="size-4 text-flame-500" />
         <span>Brief'ten taslak metin üret · ton</span>
-        <USelect v-model="state.tone" :items="TONES" size="sm" class="w-32" aria-label="Ton" />
+        <USelect v-model="state.tone" :items="TONES" size="sm" class="h-8 w-32" aria-label="Ton" />
         <UButton color="primary" class="ml-auto" :loading="busy === 'ai'" :disabled="!!busy && busy !== 'ai'" @click="generate">Taslak üret</UButton>
       </div>
 
@@ -138,13 +140,15 @@ async function save(andSubmit: boolean) {
         @discard="suggestion = null"
       />
 
+      <ComposeImagePrompt :key="state.customer_id" :type="state.type" :brief="state.brief" :body="state.body" :title="state.title" :tone="state.tone" />
+
       <UFormField label="Metin" :error="errors.body">
         <UTextarea v-model="state.body" :rows="8" autoresize class="w-full" :ui="{ base: 'text-[15px] leading-[1.7]' }" placeholder="Metni yaz ya da AI ile üret…" />
       </UFormField>
 
       <div class="grid gap-4 sm:grid-cols-2">
         <UFormField label="Teslim tarihi" :error="errors.due_date" required>
-          <UInput v-model="state.due_date" type="date" class="w-full" />
+          <BaseDatePicker v-model="state.due_date" />
         </UFormField>
         <UFormField label="Sorumlu" :error="errors.assignee_id" required>
           <USelect v-model="state.assignee_id" :items="managerItems" class="w-full" />

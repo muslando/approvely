@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Nuxt (same origin via proxy) authenticates with Sanctum session cookies.
         $middleware->statefulApi();
+        $middleware->redirectGuestsTo(
+            fn (Request $request) => $request->is('api/*') ? null : route('login'),
+        );
         // Render terminates TLS in front of the app.
         $middleware->trustProxies(at: '*');
     })

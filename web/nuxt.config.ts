@@ -29,6 +29,20 @@ export default defineNuxtConfig({
 
   colorMode: { preference: 'light' },
 
+  // Password for the one-click demo logins, read from web/.env (same value as the
+  // API's DEMO_PASSWORD). Empty in production builds so it never reaches the bundle.
+  vite: {
+    define: {
+      __DEMO_PASSWORD__: JSON.stringify(
+        process.env.NODE_ENV === 'production' ? '' : (process.env.DEMO_PASSWORD || 'test-only-demo-password'),
+      ),
+    },
+  },
+
+  // Local brand marks the iconify sets lack (logos:instagram-icon is monochrome): i-brand-<file>.
+  // SVG edits are picked up on dev-server restart (the icon server bundle is built at startup).
+  icon: { customCollections: [{ prefix: 'brand', dir: './app/assets/icons' }] },
+
   sanctum: {
     baseUrl: '/backend',
     mode: 'cookie',

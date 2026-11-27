@@ -3,7 +3,7 @@ import type { AmDashboard, Period, Transition, User } from '~/types/api'
 
 /**
  * AM overview (ozet-v1, without deltas, sparklines or capacity lines).
- * Period changes only the period metrics (avg approval time, funnel);
+ * Period changes only the period metrics (avg approval time, first-round rate);
  * scope + customer filter apply to every card.
  */
 useHead({ title: 'Özet · Approvely' })
@@ -18,16 +18,20 @@ const period = ref<Period>('week')
 const scope = ref<'mine' | 'all'>('mine')
 const customerId = ref<number | null>(null)
 
-const { data, status } = await useAsyncData(
-  'dashboard',
-  () => request<AmDashboard>('/api/dashboard', { query: { period: period.value, scope: scope.value, customer_id: customerId.value ?? undefined } }),
-  { watch: [period, scope, customerId] },
-)
-const { data: activity } = useAsyncData(
-  'dashboard-activity',
-  () => request<Transition[]>('/api/activity', { query: { limit: customerId.value ? 40 : 5, scope: scope.value } }),
-  { server: false, lazy: true, watch: [scope, customerId] },
-)
+// Both load in parallel during SSR, so the page arrives complete.
+const [{ data, status }, { data: activity }] = await Promise.all([
+  useAsyncData(
+    'dashboard',
+    () => request<AmDashboard>('/api/dashboard', { query: { period: period.value, scope: scope.value, customer_id: customerId.value ?? undefined } }),
+    { watch: [period, scope, customerId] },
+  ),
+  useAsyncData(
+    'dashboard-activity',
+    () => request<Transition[]>('/api/activity', { query: { limit: customerId.value ? 40 : 5, scope: scope.value } }),
+    { watch: [scope, customerId] },
+  ),
+])
+const dimmed = useSlowPending(status)
 
 const d = computed(() => data.value)
 const customerName = computed(() => nav.customers.value.find(c => c.id === customerId.value)?.name)
@@ -39,17 +43,19 @@ const summary = computed(() => {
   const x = d.value
   if (!x) return todayLabel
   const open = x.by_customer.reduce((n, r) => n + r.counts.draft + r.counts.in_review + r.counts.revision_requested + r.counts.approved, 0)
-  return `${x.by_customer.length} müşteride ${open} açık içerik · ${x.kpis.in_review}'i onay bekliyor, ${x.kpis.overdue}'si gecikti · ${todayLabel}`
+  return `${x.by_customer.length} müşteride ${open} açık içerik · ${todayLabel}`
 })
 
 const PERIOD_LABEL: Record<Period, string> = { week: 'bu hafta', month: 'bu ay', quarter: 'bu çeyrek' }
 const filterLabel = computed(() => customerName.value ?? (scope.value === 'mine' ? 'Benim' : 'Tüm ajans'))
+// Check sits on the trailing side (checkbox items) so labels never shift when the selection changes.
+const pick = (label: string, checked: boolean, onSelect: () => void) => ({ type: 'checkbox' as const, label, checked, onSelect })
 const filterItems = computed(() => [
   [
-    { label: 'Benim', icon: scope.value === 'mine' && !customerId.value ? 'i-hugeicons-tick-02' : undefined, onSelect: () => { scope.value = 'mine'; customerId.value = null } },
-    { label: 'Tüm ajans', icon: scope.value === 'all' && !customerId.value ? 'i-hugeicons-tick-02' : undefined, onSelect: () => { scope.value = 'all'; customerId.value = null } },
+    pick('Benim', scope.value === 'mine' && !customerId.value, () => { scope.value = 'mine'; customerId.value = null }),
+    pick('Tüm ajans', scope.value === 'all' && !customerId.value, () => { scope.value = 'all'; customerId.value = null }),
   ],
-  nav.customers.value.map(c => ({ label: c.name, icon: customerId.value === c.id ? 'i-hugeicons-tick-02' : undefined, onSelect: () => { scope.value = 'all'; customerId.value = c.id } })),
+  nav.customers.value.map(c => pick(c.name, customerId.value === c.id, () => { scope.value = 'all'; customerId.value = c.id })),
 ])
 </script>
 
@@ -63,13 +69,13 @@ const filterItems = computed(() => [
       </BasePageHeader>
 
       <div class="-mt-2 flex flex-wrap items-center gap-2.5">
-        <BaseSegmented v-model="period" label="Dönem" :options="[{ value: 'week', label: 'Bu hafta' }, { value: 'month', label: 'Ay' }, { value: 'quarter', label: 'Çeyrek' }]" />
+        <BaseSegmented v-model="period" label="Dönem" :options="[{ value: 'week', label: 'Bu hafta' }, { value: 'month', label: 'Bu ay' }, { value: 'quarter', label: 'Bu çeyrek' }]" />
         <UDropdownMenu :items="filterItems" :content="{ align: 'start' }">
-          <UButton variant="outline" trailing-icon="i-hugeicons-arrow-down-01">{{ filterLabel }}</UButton>
+          <UButton variant="outline" trailing-icon="i-hugeicons-arrow-down-01" class="h-8 rounded-full px-3.5 text-[13px]">{{ filterLabel }}</UButton>
         </UDropdownMenu>
       </div>
 
-      <div v-if="d" class="flex flex-col gap-7" :class="status === 'pending' && 'opacity-60 transition-opacity'">
+      <div v-if="d" class="flex flex-col gap-10" :class="['transition-opacity duration-200', dimmed && 'opacity-60']">
         <div class="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
           <BaseStat label="Onay bekleyen" :value="d.kpis.in_review" />
           <BaseStat label="Revizyon istendi" :value="d.kpis.revision_requested" />
@@ -83,13 +89,12 @@ const filterItems = computed(() => [
         </div>
 
         <section>
-          <header class="mb-3 flex items-baseline gap-2.5">
-            <h2 class="text-[15px] font-semibold text-ink">Aksiyon bekleyenler</h2>
-            <span class="text-[13px] text-muted">teslim tarihine göre</span>
-            <NuxtLink to="/queue" class="ml-auto text-[13px] font-medium text-ink hover:underline">Kuyruk →</NuxtLink>
-          </header>
-          <div class="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <BaseCard :padded="false">
+          <div class="grid gap-3.5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <header class="flex items-baseline gap-2.5 lg:col-start-1">
+              <h2 class="text-[15px] font-semibold text-ink">Aksiyon bekleyenler</h2>
+              <span class="text-[13px] text-muted">teslim tarihine göre</span>
+            </header>
+            <BaseCard :padded="false" class="min-w-0 lg:col-start-1">
               <BaseEmpty v-if="!d.urgent.length" icon="i-hugeicons-checkmark-circle-02" title="Aksiyon bekleyen iş yok" />
               <ul v-else class="divide-y divide-line-2">
                 <li v-for="c in d.urgent.slice(0, 5)" :key="c.id">
@@ -106,16 +111,16 @@ const filterItems = computed(() => [
               </ul>
             </BaseCard>
 
-            <BaseCard>
+            <BaseCard class="flex flex-col">
               <template #header>
                 <div>
-                  <h2 class="text-sm font-semibold text-ink">Onay hattı</h2>
-                  <p class="text-xs text-muted">Taslaktan yayına · {{ PERIOD_LABEL[d.period] }}</p>
+                  <h2 class="text-sm font-semibold text-ink">Onayda bekleme</h2>
+                  <p class="text-xs text-muted">Müşteriye gönderildiğinden beri</p>
                 </div>
-                <span v-if="d.first_round_rate != null" class="rounded-full bg-flame-50 px-2.5 py-1 text-xs font-medium text-flame-600">İlk turda onay %{{ Math.round(d.first_round_rate) }}</span>
+                <span v-if="d.first_round_rate != null" class="rounded-full bg-side px-2.5 py-1 text-xs font-medium text-stone-700">İlk turda onay %{{ Math.round(d.first_round_rate) }} · {{ PERIOD_LABEL[d.period] }}</span>
               </template>
-              <DashFunnel v-if="d.funnel.created + d.funnel.submitted + d.funnel.approved + d.funnel.published" :funnel="d.funnel" />
-              <p v-else class="grid h-[200px] place-items-center text-[13px] text-muted">Bu dönemde hareket yok.</p>
+              <DashReviewAging v-if="d.review_aging.oldest" :aging="d.review_aging" class="flex-1" />
+              <BaseEmpty v-else icon="i-hugeicons-checkmark-circle-02" title="Onayda bekleyen içerik yok" class="my-auto" />
             </BaseCard>
           </div>
         </section>
@@ -125,17 +130,17 @@ const filterItems = computed(() => [
             <h2 class="text-[15px] font-semibold text-ink">Müşteriler ve teslimler</h2>
             <NuxtLink to="/customers" class="ml-auto text-[13px] font-medium text-ink hover:underline">Müşteriler →</NuxtLink>
           </header>
-          <div class="grid items-start gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+          <div class="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
             <BaseCard title="Bu hafta teslim" meta="Pzt – Paz">
               <DashDueBars :days="d.due_by_day" />
             </BaseCard>
-            <BaseCard title="Müşteri bazında" meta="durum dağılımı">
+            <BaseCard title="Müşteri bazında" meta="durum dağılımı" class="flex flex-col">
               <DashCustomerStacks v-if="d.by_customer.length" :rows="d.by_customer" />
-              <p v-else class="py-6 text-center text-[13px] text-muted">Henüz içerik yok.</p>
+              <BaseEmpty v-else compact icon="i-hugeicons-building-03" title="Henüz içerik yok" class="my-auto" />
             </BaseCard>
-            <BaseCard title="Son hareketler" class="md:col-span-2 xl:col-span-1">
+            <BaseCard title="Son hareketler" class="flex flex-col md:col-span-2 xl:col-span-1">
               <ApprovalTimeline v-if="recent.length" :items="recent" show-content />
-              <p v-else class="py-6 text-center text-[13px] text-muted">Henüz hareket yok.</p>
+              <BaseEmpty v-else compact icon="i-hugeicons-activity-01" title="Henüz hareket yok" class="my-auto" />
             </BaseCard>
           </div>
         </section>

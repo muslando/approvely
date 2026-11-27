@@ -15,6 +15,13 @@ final class GeminiDrafter implements ContentDrafter
 
     public function draft(DraftRequest $request): DraftResult
     {
+        if ($request->imagePrompt) {
+            return $this->generate($this->render('image-prompt', [
+                'type' => $request->type->label(),
+                'context' => json_encode($request, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            ]));
+        }
+
         $prompt = $this->render('draft', [
             'type' => $request->type->label(),
             'format' => $this->formatRules($request->type),
@@ -111,7 +118,7 @@ final class GeminiDrafter implements ContentDrafter
     private function formatRules(ContentType $type): string
     {
         return match ($type) {
-            ContentType::Instagram => 'En fazla 2200 karakter; kısa paragraflar, uygun yerlerde emoji, sonda 3–6 ilgili hashtag.',
+            ContentType::Instagram => 'En fazla 2200 karakter; kısa paragraflar, sonda 3–6 ilgili hashtag.',
             ContentType::Facebook => '80–250 kelime; samimi giriş, net fayda, sonda tek çağrı; en fazla 3 hashtag.',
             ContentType::LinkedIn => '120–300 kelime; profesyonel ton, ilk satır dikkat çekici, kısa paragraflar, sonda 3–5 hashtag.',
             ContentType::X => 'En fazla 280 karakter; tek net mesaj, en fazla 2 hashtag.',

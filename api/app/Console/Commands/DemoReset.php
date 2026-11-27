@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use Database\Seeders\DemoSeeder;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -18,8 +19,12 @@ class DemoReset extends Command
             return self::FAILURE;
         }
 
-        $this->call('migrate:fresh', ['--seed' => true, '--force' => true]);
+        if (DemoSeeder::password() === null) {
+            $this->error('Configure DEMO_PASSWORD before resetting demo data.');
 
-        return self::SUCCESS;
+            return self::FAILURE;
+        }
+
+        return $this->call('migrate:fresh', ['--seed' => true, '--force' => true]);
     }
 }

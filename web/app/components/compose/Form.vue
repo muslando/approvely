@@ -98,7 +98,7 @@ async function save(andSubmit: boolean) {
 </script>
 
 <template>
-  <form class="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_400px]" @submit.prevent="save(false)">
+  <form class="grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-[minmax(0,1fr)_400px]" @submit.prevent="save(false)">
     <div class="min-w-0 space-y-5">
       <UFormField label="Müşteri" :error="errors.customer_id">
         <!-- Same chip + leading-column grid as ComposeChannelPicker so both pickers start on one line -->

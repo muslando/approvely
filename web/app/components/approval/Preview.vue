@@ -190,7 +190,7 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
             <div class="truncate font-medium text-ink">{{ name }} <span class="font-normal text-faint">&lt;bulten@{{ handle }}.com&gt;</span></div>
             <div class="text-muted">Alıcı: abone listesi</div>
           </div>
-          <span class="ml-auto text-xs text-faint">{{ due ? formatDate(due) : '' }}</span>
+          <span class="ml-auto shrink-0 text-xs whitespace-nowrap text-faint">{{ due ? formatDate(due) : '' }}</span>
         </div>
       </div>
       <div class="px-5 py-5 text-[14px] leading-relaxed whitespace-pre-line text-pretty text-stone-800">

@@ -119,7 +119,7 @@ body {
 
 /* iOS Safari zooms into any focused field under 16px. On touch devices force 16px.
    Unlayered on purpose: beats Tailwind/Nuxt UI utilities (text-sm, text-[15px]) without !important. */
-@media (hover: none) and (pointer: coarse) {
+@media (hover: none) and (pointer: coarse), (max-width: 1023.98px) {
   input:not([type='checkbox'], [type='radio'], [type='range']),
   textarea,
   select {
@@ -129,4 +129,12 @@ body {
 
 @utility compose-choice {
   @apply inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-[9px] px-2.5 py-0 text-[13px] leading-none font-medium transition-[box-shadow,background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ink;
+}
+
+/* Mobile shell: no grey tap flash (rows use their own :active background), no rubber-band on the page itself. */
+@media (max-width: 1023.98px) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
 }

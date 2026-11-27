@@ -65,8 +65,9 @@ export default defineAppConfig({
       trash: 'i-hugeicons-delete-02',
       warning: 'i-hugeicons-alert-02',
     },
+    // Below lg every control is at least 44px tall (touch target); desktop sizes unchanged.
     button: {
-      slots: { base: 'font-medium rounded-[10px]' },
+      slots: { base: 'font-medium rounded-[10px] max-lg:min-h-11 max-lg:min-w-11 max-lg:justify-center' },
       // Icons one step smaller than Nuxt UI's defaults so they sit at text weight, not above it.
       variants: {
         size: {
@@ -80,10 +81,10 @@ export default defineAppConfig({
       defaultVariants: { color: 'neutral', size: 'md' },
     },
     // Fields share the button's 10px corners (theme default rounded-md ≈ 15px reads as a pill next to buttons).
-    input: { slots: { base: 'rounded-[10px]' }, defaultVariants: { size: 'md' } },
+    input: { slots: { base: 'rounded-[10px] max-lg:min-h-11' }, defaultVariants: { size: 'md' } },
     // Option rows: icon + label vertically centred; highlight 8px corners, not the theme's pill (--ui-radius makes rounded-md ~15px on 30px rows).
-    select: { slots: { base: 'rounded-[10px]', item: 'items-center before:rounded-[8px]' }, defaultVariants: { size: 'md' } },
-    selectMenu: { slots: { base: 'rounded-[10px]', item: 'items-center before:rounded-[8px]' }, defaultVariants: { size: 'md' } },
+    select: { slots: { base: 'rounded-[10px] max-lg:min-h-11', item: 'items-center before:rounded-[8px] max-lg:min-h-11' }, defaultVariants: { size: 'md' } },
+    selectMenu: { slots: { base: 'rounded-[10px] max-lg:min-h-11', item: 'items-center before:rounded-[8px] max-lg:min-h-11' }, defaultVariants: { size: 'md' } },
     inputMenu: { slots: { base: 'rounded-[10px]', item: 'items-center before:rounded-[8px]' } },
     dropdownMenu: menuTheme,
     contextMenu: menuTheme,
@@ -92,8 +93,9 @@ export default defineAppConfig({
     // Floating white panel on the grey shell (layout "A").
     dashboardPanel: {
       slots: {
-        root: 'min-h-0 h-[calc(100svh-3.25rem)] lg:h-[calc(100svh-1rem)] lg:my-2 lg:me-2 bg-white lg:rounded-[14px] lg:ring-1 lg:ring-line-2 overflow-hidden',
-        body: '[scrollbar-gutter:stable] gap-7 p-4 sm:px-8 sm:pt-7 sm:pb-12 *:shrink-0',
+        // Mobile: below the 52px nav bar and above the 56px tab bar (+ safe areas).
+        root: 'min-h-0 h-[calc(100svh-52px-56px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] lg:h-[calc(100svh-1rem)] lg:my-2 lg:me-2 bg-white lg:rounded-[14px] lg:ring-1 lg:ring-line-2 overflow-hidden',
+        body: '[scrollbar-gutter:stable] gap-6 px-5 pt-3 pb-8 sm:px-8 sm:pt-7 sm:pb-12 lg:gap-7 *:shrink-0',
       },
     },
   },

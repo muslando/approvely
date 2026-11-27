@@ -10,6 +10,7 @@ const user = useSanctumUser<User>()
 const { request } = useApi()
 const isAm = computed(() => user.value?.role === 'account_manager')
 const sidebarOpen = ref(false)
+const mobile = useIsMobile()
 const sidebarCollapsed = ref(false)
 
 // ⌘K: jump to a page or a content. No visible chrome; keyboard only.
@@ -80,12 +81,25 @@ defineShortcuts({
     </UDashboardSidebar>
 
     <div class="flex min-w-0 flex-1 flex-col">
-      <div class="flex items-center gap-2 px-3 pt-3 lg:hidden">
-        <UDashboardSidebarToggle variant="ghost" color="neutral" />
-        <span class="text-sm font-semibold text-ink">Approvely</span>
+      <!-- Mobile nav bar: brand + search. Navigation itself lives in the bottom tab bar. -->
+      <div class="flex h-[52px] shrink-0 items-center gap-2.5 bg-white px-5 pt-[env(safe-area-inset-top)] lg:hidden">
+        <NuxtLink :to="isAm ? '/' : '/review'" class="flex h-11 items-center gap-2.5">
+          <BaseLogo :size="26" />
+          <span class="text-[15px] font-semibold text-ink">Approvely</span>
+        </NuxtLink>
+        <button
+          type="button"
+          class="-mr-2.5 ml-auto grid size-11 place-items-center rounded-full text-ink transition-colors active:bg-side"
+          aria-label="Ara"
+          @click="searchOpen = true"
+        >
+          <UIcon name="i-hugeicons-search-01" class="size-[22px]" />
+        </button>
       </div>
       <slot />
     </div>
+
+    <ShellTabBar />
 
     <!-- Result rows match the sidebar rows (9px radius, same paddings) instead of the theme's pill-ish highlight -->
     <UDashboardSearch
@@ -94,6 +108,7 @@ defineShortcuts({
       :groups="groups"
       placeholder="Sayfa ya da içerik ara…"
       :color-mode="false"
+      :fullscreen="mobile"
       shortcut="meta_k"
       :ui="{
         group: 'p-2 space-y-0.5',

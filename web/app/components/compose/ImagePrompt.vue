@@ -13,7 +13,6 @@ const providers = [
   { name: 'ChatGPT', icon: 'i-hugeicons-chat-gpt', url: 'https://chatgpt.com/?q=' },
   { name: 'Google AI', icon: 'i-hugeicons-google-gemini', url: 'https://www.google.com/search?udm=50&aep=11&q=' },
   { name: 'Claude.ai', icon: 'i-hugeicons-claude', url: 'https://claude.ai/new?q=' },
-  { name: 'Perplexity', icon: 'i-hugeicons-perplexity-ai', url: 'https://www.perplexity.ai/search/new?q=' },
   { name: 'Grok', icon: 'i-hugeicons-grok', url: 'https://x.com/i/grok?text=' },
 ]
 const encodedPrompt = computed(() => encodeURIComponent(prompt.value))

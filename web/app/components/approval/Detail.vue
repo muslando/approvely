@@ -303,7 +303,12 @@ async function remove() {
             <span class="text-right text-xs text-muted max-lg:w-full max-lg:text-left">
               <template v-if="tab === 'preview'">{{ channel(content.type).label }} önizlemesi</template>
               <template v-else-if="awaitingMe">Değişiklik istediğin cümleyi seç</template>
-              <template v-else-if="isAm && content.version">v{{ content.version }} · {{ content.is_editable ? 'düzenlenebilir' : 'kilitli' }}</template>
+              <UTooltip v-else-if="isAm && content.version && !content.is_editable" text="Onaya gönderildi; metin ve görsel yalnızca revizyonda değişir">
+                <span class="inline-flex items-center gap-1 tabular-nums" aria-label="Kilitli sürüm">
+                  <UIcon name="i-hugeicons-square-lock-02" class="size-3.5" />v{{ content.version }}
+                </span>
+              </UTooltip>
+              <template v-else-if="isAm && content.version">v{{ content.version }}</template>
             </span>
           </template>
 

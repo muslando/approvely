@@ -1,32 +1,54 @@
 <script setup lang="ts">
-import type { ContentType } from '~/types/api'
+import type { ContentDetail, ContentType, DraftImage } from '~/types/api'
+import { backendUrl } from '~/utils/backend'
 
 /**
  * The content in its channel's shape, so both sides see what is being approved.
- * Presentation only; the one network call is the optional AI preview image (never saved).
+ *
+ * Image: `savedImage` is the stored one (API path). With `contentId` (a saved, editable content)
+ * generating stores the image at once and emits `saved` with the updated content. Without it
+ * (compose form) the image stays in `draftImage` and is saved with the new content.
+ * `ai` shows the generate/remove buttons (account managers, editable content only).
  */
 const props = defineProps<{
   type: ContentType, title: string, body: string, customer?: string, due?: string
-  // AI image: shown to account managers only. `imagePrompt` is the "Görsel promptu" box; without it
-  // the API writes a scene prompt from title/brief/body. `stateKey` keeps the image across tab switches.
-  ai?: boolean, brief?: string, tone?: string | null, imagePrompt?: string, stateKey?: string
+  ai?: boolean, brief?: string, tone?: string | null, imagePrompt?: string
+  contentId?: number, savedImage?: string | null
 }>()
+const emit = defineEmits<{ saved: [content: ContentDetail] }>()
+const draftImage = defineModel<DraftImage | null>('draftImage', { default: null })
 
-// AI image: preview only, never saved. A new channel needs a new image, so it resets on type change.
 const { request } = useApi()
-const image = props.stateKey ? useState<string | null>(`ai-image:${props.stateKey}`, () => null) : ref<string | null>(null)
 const generating = ref(false)
+const image = computed(() => props.contentId ? backendUrl(props.savedImage) : draftImage.value?.image ?? null)
 const canGenerate = computed(() => [props.title, props.body, props.brief, props.imagePrompt].some(v => !!v?.trim()))
-watch(() => props.type, () => { image.value = null })
+// A draft image belongs to its channel's size; a new channel needs a new one.
+watch(() => props.type, () => { if (!props.contentId) draftImage.value = null })
 
 async function generateImage() {
   generating.value = true
+  const input = { title: props.title, body: props.body, brief: props.brief, tone: props.tone, prompt: props.imagePrompt }
   try {
-    const result = await request<{ image: string }>('/api/ai/image', { method: 'POST', body: { type: props.type, title: props.title, body: props.body, brief: props.brief, tone: props.tone, prompt: props.imagePrompt } })
-    image.value = result.image
+    if (props.contentId) {
+      emit('saved', await request<ContentDetail>(`/api/contents/${props.contentId}/ai/image`, { method: 'POST', body: input }))
+    }
+    else {
+      draftImage.value = await request<DraftImage>('/api/ai/image', { method: 'POST', body: { ...input, type: props.type } })
+    }
   }
   catch { /* useApi displays the request error */ }
   finally { generating.value = false }
+}
+
+async function removeImage() {
+  if (!props.contentId) {
+    draftImage.value = null
+    return
+  }
+  try {
+    emit('saved', await request<ContentDetail>(`/api/contents/${props.contentId}/image`, { method: 'DELETE' }))
+  }
+  catch { /* useApi displays the request error */ }
 }
 defineExpose({ generate: generateImage })
 
@@ -72,7 +94,7 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
         <div class="min-w-0 leading-tight"><b class="block truncate text-[13px] font-semibold text-ink">{{ handle }}</b><small class="text-[11px] text-muted">Sponsorlu</small></div>
         <UIcon name="i-hugeicons-more-horizontal" class="ml-auto size-5 text-muted" />
       </div>
-      <ApprovalPreviewImage class="aspect-square" :src="image" :loading="generating" :ai="ai" :disabled="!canGenerate" :label="title || 'Görsel'" hint="Görsel ajans tarafından eklenecek" @generate="generateImage" />
+      <ApprovalPreviewImage class="aspect-square" :src="image" :loading="generating" :ai="ai" :disabled="!canGenerate" :label="title || 'Görsel'" hint="Görsel ajans tarafından eklenecek" @generate="generateImage" @remove="removeImage" />
       <div class="flex items-center gap-3.5 px-3 pt-2.5 text-ink">
         <UIcon name="i-hugeicons-favourite" class="size-[22px]" /><UIcon name="i-hugeicons-bubble-chat" class="size-[22px]" /><UIcon name="i-hugeicons-sent" class="size-[22px]" /><UIcon name="i-hugeicons-bookmark-02" class="ml-auto size-[22px]" />
       </div>
@@ -96,7 +118,7 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
         <span v-if="empty" class="text-faint">Gönderi metni burada görünecek…</span>
         <template v-else><template v-for="(x, i) in tokens" :key="i"><span v-if="x.tag" :class="type === 'linkedin' ? 'font-medium text-[#0a66c2]' : 'text-sky-700'">{{ x.t }}</span><template v-else>{{ x.t }}</template></template></template>
       </p>
-      <ApprovalPreviewImage class="mt-3 aspect-[1.91/1]" :class="type === 'x' && 'mx-4 rounded-[10px] ring-1 ring-line-2'" :src="image" :loading="generating" :ai="ai" :disabled="!canGenerate" :label="title || 'Görsel'" @generate="generateImage" />
+      <ApprovalPreviewImage class="mt-3 aspect-[1.91/1]" :class="type === 'x' && 'mx-4 rounded-[10px] ring-1 ring-line-2'" :src="image" :loading="generating" :ai="ai" :disabled="!canGenerate" :label="title || 'Görsel'" @generate="generateImage" @remove="removeImage" />
       <div class="flex items-center justify-between px-4 py-2.5 text-xs font-medium text-muted" :class="type !== 'x' && 'border-t border-line-2'">
         <span v-for="a in actions" :key="a.icon" class="inline-flex items-center gap-1.5"><UIcon :name="a.icon" class="size-4" />{{ a.label }}</span>
       </div>
@@ -104,7 +126,7 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
 
     <!-- TikTok (vertical) / YouTube (horizontal): video cover + caption -->
     <div v-else-if="type === 'tiktok'" class="relative aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-[10px] bg-ink text-white">
-      <ApprovalPreviewImage v-if="image || generating" class="absolute inset-0" :src="image" :loading="generating" :ai="ai" :label="title || 'Kapak'" @generate="generateImage" />
+      <ApprovalPreviewImage v-if="image || generating" class="absolute inset-0" :src="image" :loading="generating" :ai="ai" :label="title || 'Kapak'" @generate="generateImage" @remove="removeImage" />
       <div v-else class="absolute inset-0 grid place-items-center bg-[repeating-linear-gradient(135deg,#26251E_0_14px,#2e2c25_14px_15px)]">
         <UIcon name="i-hugeicons-play" class="size-10 text-white/70" />
       </div>
@@ -132,7 +154,7 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
 
     <div v-else-if="type === 'youtube'" class="w-full max-w-[480px]">
       <div class="relative grid aspect-video place-items-center overflow-hidden rounded-[10px] bg-ink bg-[repeating-linear-gradient(135deg,#26251E_0_14px,#2e2c25_14px_15px)]">
-        <ApprovalPreviewImage v-if="image || generating" class="absolute inset-0" :src="image" :loading="generating" :ai="ai" :label="title || 'Kapak'" @generate="generateImage" />
+        <ApprovalPreviewImage v-if="image || generating" class="absolute inset-0" :src="image" :loading="generating" :ai="ai" :label="title || 'Kapak'" @generate="generateImage" @remove="removeImage" />
         <span v-if="!generating" class="relative grid h-10 w-14 place-items-center rounded-[10px] bg-[#ff0000]"><UIcon name="i-hugeicons-play" class="size-5 text-white" /></span>
         <UButton
           v-if="ai && !image && !generating"
@@ -183,7 +205,7 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
       <p class="text-xs font-medium tracking-[0.08em] text-faint uppercase">{{ name }}</p>
       <h3 class="mt-2 text-[26px] leading-tight font-bold tracking-[-0.02em] text-balance text-ink">{{ title || 'Yazı başlığı' }}</h3>
       <p class="mt-2 text-xs text-muted">{{ Math.max(1, Math.round(words / 200)) }} dk okuma · {{ words }} kelime</p>
-      <ApprovalPreviewImage class="-mx-7 mt-5 aspect-video" :src="image" :loading="generating" :ai="ai" :disabled="!canGenerate" :label="title || 'Kapak görseli'" hint="Görsel ajans tarafından eklenecek" @generate="generateImage" />
+      <ApprovalPreviewImage class="-mx-7 mt-5 aspect-video" :src="image" :loading="generating" :ai="ai" :disabled="!canGenerate" :label="title || 'Kapak görseli'" hint="Görsel ajans tarafından eklenecek" @generate="generateImage" @remove="removeImage" />
       <div class="mt-5 space-y-3.5 text-[15px] leading-[1.75] text-pretty text-stone-800">
         <p v-if="empty" class="text-faint">Yazının gövdesi burada görünecek…</p>
         <p v-for="(p, i) in paragraphs" :key="i" class="whitespace-pre-line">{{ p }}</p>
@@ -203,7 +225,7 @@ const TIKTOK = [{ icon: 'i-hugeicons-favourite', label: '1,2B' }, { icon: 'i-hug
           <p class="mt-2 line-clamp-2 text-[13px] leading-snug text-pretty text-stone-600">{{ text || 'Kısa destek metni' }}</p>
           <span class="mt-4 inline-flex h-8 w-fit items-center rounded-md bg-ink px-3 text-[13px] font-medium text-white">Hemen incele</span>
         </div>
-        <ApprovalPreviewImage v-if="image || generating" class="flex-1" :src="image" :loading="generating" :ai="ai" :label="title || 'Görsel'" @generate="generateImage" />
+        <ApprovalPreviewImage v-if="image || generating" class="flex-1" :src="image" :loading="generating" :ai="ai" :label="title || 'Görsel'" @generate="generateImage" @remove="removeImage" />
         <UButton
           v-else-if="ai"
           size="xs"

@@ -65,7 +65,12 @@ export interface Content {
 
 export interface ContentDetail extends Content {
   transitions: Transition[]
+  /** API path of the image (detail only); for clients, the one that went out for review. */
+  image_url: string | null
 }
+
+/** AI image generated in the compose form, saved together with the new content. */
+export interface DraftImage { image: string, prompt: string }
 
 export interface Paginated<T> {
   data: T[]

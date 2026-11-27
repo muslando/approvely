@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FetchError } from 'ofetch'
-import type { ContentDetail, ContentType, Customer, NamedRef, User } from '~/types/api'
+import type { ContentDetail, ContentType, Customer, DraftImage, NamedRef, User } from '~/types/api'
 import type { ApiErrorBody } from '~/composables/useApi'
 import { apiErrorMessage } from '~/composables/useApi'
 
@@ -39,6 +39,7 @@ const errors = ref<Record<string, string>>({})
 const busy = ref<'draft' | 'submit' | 'ai' | null>(null)
 const suggestion = ref<string | null>(null)
 const imagePrompt = ref('')
+const draftImage = ref<DraftImage | null>(null)
 const preview = ref<{ generate: () => Promise<void> }>()
 // The prompt describes the previous customer's campaign; start over when the customer changes.
 watch(() => state.customer_id, () => { imagePrompt.value = '' })
@@ -71,7 +72,10 @@ async function save(andSubmit: boolean) {
   try {
     const created = await request<ContentDetail>('/api/contents', {
       method: 'POST',
-      body: { ...state, brief: state.brief || null, body: state.body || null, tone: state.tone || null },
+      body: {
+        ...state, brief: state.brief || null, body: state.body || null, tone: state.tone || null,
+        image: draftImage.value?.image ?? null, image_prompt: draftImage.value?.prompt ?? null,
+      },
     })
     let result = created
     if (andSubmit) {
@@ -167,7 +171,7 @@ async function save(andSubmit: boolean) {
     </div>
 
     <BaseCard class="xl:sticky xl:top-0" title="Önizleme" :meta="channel(state.type).label">
-      <ApprovalPreview :type="state.type" :title="state.title" :body="state.body" :customer="customerName" :due="state.due_date" ai :brief="state.brief" :tone="state.tone" :image-prompt="imagePrompt" ref="preview" />
+      <ApprovalPreview :type="state.type" :title="state.title" :body="state.body" :customer="customerName" :due="state.due_date" ai :brief="state.brief" :tone="state.tone" :image-prompt="imagePrompt" ref="preview" v-model:draft-image="draftImage" />
     </BaseCard>
   </form>
 </template>

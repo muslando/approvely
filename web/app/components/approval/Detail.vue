@@ -308,11 +308,13 @@ async function remove() {
             :customer="content.customer?.name"
             :due="content.due_date"
             ref="preview"
-            :ai="isAm"
+            :ai="canEdit"
             :brief="brief"
             :tone="content.tone"
             :image-prompt="imagePrompt"
-            :state-key="`content-${content.id}`"
+            :content-id="content.id"
+            :saved-image="content.image_url"
+            @saved="c => content = c"
           />
           <div v-else-if="editing" class="space-y-3">
             <div v-if="content.status === 'draft'" class="flex items-end gap-2">

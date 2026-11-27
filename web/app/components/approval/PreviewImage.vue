@@ -1,10 +1,14 @@
 <script setup lang="ts">
 /** Image slot of a channel preview: placeholder, the AI image, or a "generating" state over either. */
 const props = defineProps<{ src: string | null, loading: boolean, ai?: boolean, disabled?: boolean, label: string, hint?: string }>()
-defineEmits<{ generate: [] }>()
+defineEmits<{ generate: [], remove: [] }>()
 
-// Fade the new image in once it has decoded, instead of popping.
+// Fade the new image in once it has decoded, instead of popping. A cached or server-rendered
+// image can finish loading before hydration, so its load event is missed: check on mount too.
 const loaded = ref(false)
+const img = useTemplateRef<HTMLImageElement>('img')
+onMounted(() => { if (img.value?.complete && img.value.naturalWidth) loaded.value = true })
+const action = 'inline-flex h-7 items-center gap-1 rounded-md bg-white px-2 text-xs font-medium text-ink shadow-[0_0_0_1px_#ECEBE9] transition-colors hover:bg-thead'
 watch(() => props.src, () => { loaded.value = false })
 </script>
 
@@ -12,6 +16,7 @@ watch(() => props.src, () => { loaded.value = false })
   <div class="relative overflow-hidden bg-thead">
     <img
       v-if="src"
+      ref="img"
       :src="src"
       :alt="label"
       class="size-full object-cover transition-[opacity,filter] duration-500"
@@ -49,14 +54,14 @@ watch(() => props.src, () => { loaded.value = false })
       </div>
     </Transition>
 
-    <button
-      v-if="src && ai && !loading"
-      type="button"
-      class="absolute top-2 right-2 inline-flex h-7 items-center gap-1 rounded-md bg-white px-2 text-xs font-medium text-ink shadow-[0_0_0_1px_#ECEBE9] transition-colors hover:bg-thead"
-      @click="$emit('generate')"
-    >
-      <UIcon name="i-hugeicons-refresh" class="size-3.5" />Yenile
-    </button>
+    <div v-if="src && ai && !loading" class="absolute top-2 right-2 flex gap-1.5">
+      <button type="button" :class="action" aria-label="Görseli kaldır" @click="$emit('remove')">
+        <UIcon name="i-hugeicons-delete-02" class="size-3.5" />
+      </button>
+      <button type="button" :class="action" @click="$emit('generate')">
+        <UIcon name="i-hugeicons-refresh" class="size-3.5" />Yenile
+      </button>
+    </div>
   </div>
 </template>
 
